@@ -88,7 +88,7 @@ function groundH(x,z){let h=0;
  h+=Math.sin(x*0.021)*Math.cos(z*0.017)*2.2+Math.sin(x*0.11+z*0.07)*0.7;
  if(x>-150&&x<-52)h-=Math.exp(-Math.pow((x+88)/17,2))*3.2;
  return h}
-(function terrain(){const step=13;
+(function terrain(){const step=8;
  for(let x=-260;x<260;x+=step)for(let z=30;z>-470;z-=step){
   const cx=x+step/2,cz=z-step/2;let col;
   const city=cx>8&&cx<150&&cz<-55&&cz>-300;
@@ -97,7 +97,7 @@ function groundH(x,z){let h=0;
   if(river)col=C('#3d6d7d');
   else if(city)col=field>0.5?C('#5c4a3a'):C('#66513d');
   else if(cx<-40&&cz>-120)col=field>0.5?C('#7d8f4e'):C('#93a356');
-  else col=[C('#6d7f45'),C('#7f8c4a'),C('#95854e'),C('#5f7340')][Math.floor(field*4)];
+  else col=[C('#677a42'),C('#7f8c4a'),C('#95854e'),C('#5a6d3c'),C('#86784a'),C('#71814b')][Math.floor(field*6)]; if(rnd(cx*1.7+cz*2.3)>0.86)col=C('#4e5f36'); if(cz>-70&&Math.abs(cx%47)<2)col=C('#3f4c2e');
   if(cz<-300)col=C('#6a6a58');
   const P=(px,pz)=>[px,groundH(px,pz),pz];
   world.quad(P(x,z),P(x+step,z),P(x+step,z-step),P(x,z-step),col)}
@@ -153,6 +153,210 @@ for(let i=0;i<12;i++){const x=-84+i*15;world.box(x,groundH(x,-34)+0.14,-34,13,0.
 world.box(-62,groundH(-62,-96)+4,-96,20,8,15,C('#6d5b40'));
 world.pyramid(-62,groundH(-62,-96)+8,-96,21,5,16,C('#54432f'));
 for(let i=0;i<3;i++)world.pyramid(-66+i*9,groundH(-66+i*9,-126),-126,6,3.4,7,C('#7a6a4a'));
+
+// ---- world enrichment: density, depth, war atmosphere (frame checkpoint) ----
+// distant second town + industrial skyline left/centre for depth layers
+for(let i=0;i<70;i++){const x=-230+rnd(i*3.3)*210,z=-330-rnd(i*5.7)*90;if(x>-40&&x<30)continue;
+ const h=8+rnd(i*7)*24,b=groundH(x,z);
+ world.box(x,b+h/2,z,8+rnd(i)*8,h,8+rnd(i*2)*8,[C('#6b5a49'),C('#7a6650'),C('#5d4f42')][i%3]);
+ if(i%5===0){world.box(x+3,b+h+7,z,2,14,2,C('#54453a'));
+  for(let k=0;k<4;k++)smoke.ell(x+3+k*4,b+h+16+k*7,z-k*2,3+k*2,3+k*1.6,3+k*2,[0.34,0.32,0.31,0.30-k*0.05],8)}}
+// foreground village left, close to camera path
+for(let i=0;i<26;i++){const x=-118+rnd(i*4.1)*72,z=-38-rnd(i*6.3)*86;if(Math.abs(x+88)<14)continue;
+ const w=6+rnd(i*3)*5,d=6+rnd(i*5)*5,h=5+rnd(i*7)*8,b=groundH(x,z),burnt=rnd(i*11)<0.3;
+ world.box(x,b+h/2,z,w,h,d,burnt?C('#40342b'):[C('#8d7357'),C('#9a7f5f'),C('#7d654c')][i%3],(rnd(i*13)-0.5)*0.5);
+ if(!burnt)world.pyramid(x,b+h,z,w*1.08,2.4+rnd(i)*1.6,d*1.08,C('#5d4234'));
+ else{glow.ell(x,b+h+1,z,w*0.3,2.2,d*0.3,[1,0.48,0.13,0.95],7);
+  for(let k=0;k<4;k++)smoke.ell(x+k*2.2,b+h+4+k*5.5,z-k,2+k*1.3,2.6+k*1.1,2+k*1.3,[0.3,0.28,0.27,0.34-k*0.06],8)}
+ for(let wy=2;wy<h-1;wy+=2.6)if(rnd(i*17+wy)>0.45)glow.box(x+(rnd(i+wy)-0.5)*w*0.6,b+wy,z+d/2+0.07,0.8,1.05,0.1,[1,0.72,0.34,1]);}
+// hedgerows, field boundaries, roads foreground
+for(let i=0;i<90;i++){const x=-190+rnd(i*2.9)*230,z=18-rnd(i*4.7)*250;if(x>8&&z<-55)continue;
+ const b=groundH(x,z),a=rnd(i*6)*3.14;
+ world.beam([x,b+0.7,z],[x+Math.cos(a)*14,b+0.7,z+Math.sin(a)*14],0.55,C('#3e4f2e'))}
+for(let z=24;z>-260;z-=9){world.box(-24+Math.sin(z*0.02)*7,groundH(-24,z)+0.16,z,5.5,0.32,9.4,C('#57483a'));
+ world.box(118,groundH(118,z)+0.16,z,5,0.32,9.4,C('#4a3d31'))}
+for(let x=-150;x<155;x+=9)world.box(x,groundH(x,-238)+0.16,-238,9.4,0.32,5.5,C('#4a3d31'));
+// railway + train left, bridge over river
+for(let z=10;z>-300;z-=8){world.box(-104,groundH(-104,z)+0.35,z,3.4,0.5,8.4,C('#3d342c'))}
+for(let i=0;i<7;i++){const z=-128-i*13,b=groundH(-104,z);
+ world.box(-104,b+2.2,z,3.6,3.4,10.5,i?C('#4c4238'):C('#33302e'));
+ world.box(-104,b+4.3,z,3.0,0.9,9.5,C('#5d4a38'))}
+world.box(-88,groundH(-88,-150)+4.5,-150,34,1.2,7,C('#5a4a3a'));
+for(const bx of[-100,-88,-76])world.box(bx,groundH(bx,-150)+2,-150,2.4,5,5,C('#6b5a49'));
+// more tank/truck columns on two roads, dust
+function vehicle(x,z,burning,truck){const b=groundH(x,z);
+ world.box(x,b+1.05,z,3.5,1.7,6.2,burning?C('#33291f'):C('#4c5540'));
+ if(truck){world.box(x,b+2.5,z+0.6,3.1,1.5,4.6,C('#6d6248'))}
+ else{world.box(x,b+2.35,z-0.4,2.25,1.05,3.0,burning?C('#2b2119'):C('#57624a'));
+  world.beam([x,b+2.55,z-1.8],[x,b+3.0,z-7],0.2,C('#3a4034'))}
+ for(let k=0;k<3;k++)smoke.ell(x+(rnd(x+z+k)-0.5)*3,b+1+k*0.8,z+5+k*4,2.2+k*1.5,1.2+k*0.6,2.2+k*1.5,[0.62,0.55,0.44,0.20-k*0.04],7);
+ if(burning){glow.ell(x,b+3.4,z,1.6,2.1,1.6,[1,0.5,0.14,0.95],7);
+  for(let k=0;k<4;k++)smoke.ell(x+k*2,b+6.5+k*5,z,2.3+k*1.4,2.7+k*1.2,2.3+k*1.4,[0.22,0.2,0.2,0.36-k*0.05],8)}}
+for(let i=0;i<8;i++)vehicle(-24+Math.sin((-70-i*24)*0.02)*7,-70-i*24,i===5,i%3===2);
+for(let i=0;i<6;i++)vehicle(118,-80-i*30,i===2,i%2===0);
+for(let i=0;i<5;i++)vehicle(74,-120-i*28,false,i%2===1);
+// AA batteries + artillery with muzzle glow, sandbags
+for(const[ax,az]of[[-34,-70],[22,-150],[112,-92],[58,-262],[-58,-196],[142,-230]]){const b=groundH(ax,az);
+ world.disc(ax,b+0.3,az,5.2,C('#4c3d2c'),12);
+ for(let k=0;k<8;k++){const a=k/8*6.283;world.box(ax+Math.cos(a)*4.6,b+0.8,az+Math.sin(a)*4.6,2.2,1.1,1.1,C('#6d5b40'),-a)}
+ world.box(ax,b+1.0,az,3.4,1.5,3.4,C('#4c5540'));
+ world.beam([ax,b+1.7,az],[ax-3,b+8.5,az+4],0.3,C('#33302e'));
+ world.beam([ax+0.9,b+1.7,az],[ax-2.1,b+8.5,az+4],0.3,C('#33302e'));
+ glow.ell(ax-3.2,b+8.8,az+4.2,0.9,0.9,0.9,[1,0.78,0.4,0.95],7)}
+// rubble, ruined walls, craters dense foreground/midground
+for(let i=0;i<130;i++){const x=-70+rnd(i*3.1)*210,z=-30-rnd(i*5.9)*240;const b=groundH(x,z);
+ if(i%3===0)world.disc(x,b+0.22,z,1.4+rnd(i)*2.8,C('#382d22'),9);
+ else world.box(x,b+0.5+rnd(i)*0.8,z,1+rnd(i*2)*2.6,0.8+rnd(i*3)*1.8,1+rnd(i*4)*2.2,[C('#5d4c3a'),C('#4a3d31'),C('#6b5a49')][i%3],rnd(i*7)*3)}
+for(let i=0;i<36;i++){const x=14+rnd(i*4.3)*132,z=-70-rnd(i*6.7)*220;const b=groundH(x,z);
+ world.box(x,b+2.4,z,5+rnd(i)*4,4.8+rnd(i*2)*3,0.9,C('#4f4034'),rnd(i*3)*3.14)}
+// trees: green copses + burnt, foreground framing
+for(let i=0;i<110;i++){const x=-210+rnd(i*2.7)*250,z=16-rnd(i*4.9)*290;if(x>6&&z<-52)continue;if(z>-62&&x>-78&&x<58)continue;if(Math.abs(x+88)<13)continue;
+ const b=groundH(x,z),burnt=rnd(i*9)<0.42;
+ world.beam([x,b,z],[x+(rnd(i)-0.5)*1.4,b+4.2+rnd(i*2)*2.4,z],0.32,C('#3a2f24'));
+ if(burnt){world.beam([x,b+3,z],[x+2.4,b+5.8,z+0.7],0.15,C('#33291f'));
+  world.beam([x,b+3.5,z],[x-2.1,b+6.1,z-0.6],0.15,C('#33291f'))}
+ else{world.ell(x,b+6.0,z,2.1+rnd(i)*1.2,1.9+rnd(i*2)*1.1,2.1+rnd(i*3)*1.2,[C('#465c34'),C('#556b3a'),C('#6b7a42')][i%3],8);
+  world.ell(x+1.8,b+5.4,z+0.8,2.0,1.8,2.0,C('#3e5430'),8)}}
+// city landmarks: water tower, factory chimneys, church spire #2, searchlight beams
+{const b=groundH(138,-168);world.beam([134,b,-172],[137,b+17,-169],0.5,C('#4a3d31'));
+ world.beam([142,b,-172],[139,b+17,-169],0.5,C('#4a3d31'));
+ world.beam([134,b,-164],[137,b+17,-167],0.5,C('#4a3d31'));
+ world.beam([142,b,-164],[139,b+17,-167],0.5,C('#4a3d31'));
+ world.ell(138,b+20,-168,6,4.6,6,C('#6e5138'),10);world.pyramid(138,b+24,-168,11,4,11,C('#41332b'))}
+for(const[cx,cz]of[[104,-282],[112,-282],[96,-292]]){const b=groundH(cx,cz);
+ world.box(cx,b+17,cz,4.2,34,4.2,C('#7a5540'));
+ for(let k=0;k<5;k++)smoke.ell(cx+k*3.4,b+37+k*7,cz-k*1.4,3.2+k*2,3.6+k*1.6,3.2+k*2,[0.36,0.34,0.33,0.34-k*0.05],8)}
+for(const[sx,sz]of[[30,-120],[126,-206],[-44,-160]]){const b=groundH(sx,sz);
+ world.box(sx,b+1.2,sz,3,2.4,3,C('#3d3830'));
+ glow.beam([sx,b+2.6,sz],[sx-26,b+58,sz-34],0.55,[1,0.9,0.68,0.07]);
+ glow.ell(sx,b+2.8,sz,1.3,1.3,1.3,[1,0.92,0.72,0.95],8)}
+// extra fire/smoke columns across city so war reads at thumbnail
+for(let i=0;i<34;i++){const x=18+rnd(i*5.1)*128,z=-76-rnd(i*7.3)*224;const b=groundH(x,z);
+ glow.ell(x,b+7+rnd(i)*10,z,1.8+rnd(i*2)*1.6,2.8,1.8+rnd(i*3)*1.6,[1,0.5,0.15,0.9],7);
+ for(let k=0;k<3;k++)smoke.ell(x+k*2.6,b+13+k*7,z-k*1.2,2.6+k*1.8,3+k*1.5,2.6+k*1.8,[0.3,0.28,0.27,0.32-k*0.07],8)}
+
+
+// ---- ALUTSISTA foreground: big, readable military equipment + war atmosphere ----
+function bigTank(x,z,ryy,burning){
+ const b=groundH(x,z),cs=Math.cos(ryy),sn=Math.sin(ryy);
+ const L=(lx,ly,lz)=>[x+lx*cs+lz*sn,b+ly,z-lx*sn+lz*cs];
+ // tracks + hull + turret + long barrel, faceted boxes via beams/boxes rotated
+ world.box(x,b+0.85,z,4.6,1.5,8.6,burning?C('#33291f'):C('#454f3c'),ryy);
+ world.box(x,b+1.95,z,3.9,1.25,7.4,burning?C('#3a2f24'):C('#525f47'),ryy);
+ const tp=L(0,3.15,0.7);world.box(tp[0],tp[1],tp[2],2.9,1.35,3.6,burning?C('#2b2119'):C('#5b6a4f'),ryy);
+ const b0=L(0,3.35,-1.0),b1=L(0,3.75,-9.2);world.beam(b0,b1,0.30,C('#33302e'));
+ for(const sx of[-2.15,2.15])for(let k=0;k<5;k++){const wp=L(sx,0.8,-3.4+k*1.7);
+  world.ell(wp[0],wp[1],wp[2],0.55,0.72,0.72,C('#2e2c28'),8)}
+ if(burning){glow.ell(x,b+4.6,z,2.1,2.8,2.1,[1,0.5,0.14,0.95],8);
+  glow.ell(x,b+6.2,z,1.35,2.2,1.35,[1,0.76,0.3,0.95],8);
+  for(let k=0;k<5;k++)smoke.ell(x+k*2.4,b+8.5+k*5.5,z-k*1.3,2.6+k*1.6,3+k*1.4,2.6+k*1.6,[0.2,0.19,0.19,0.4-k*0.06],8)}
+ for(let k=0;k<3;k++)smoke.ell(x+(rnd(x+k)-0.5)*4,b+1.2,z+7+k*5,2.8+k*1.8,1.4+k*0.7,2.8+k*1.8,[0.62,0.55,0.44,0.22-k*0.05],7)}
+bigTank(-17,-46,0.10,false);bigTank(-20,-66,-0.06,false);bigTank(-15,-88,0.14,true);
+bigTank(-23,-112,0.02,false);bigTank(64,-74,-0.12,false);bigTank(70,-102,0.08,false);
+bigTank(58,-132,-0.05,true);bigTank(96,-58,0.18,false);bigTank(-38,-138,0.3,false);
+function bigAA(x,z,aim){const b=groundH(x,z);
+ world.disc(x,b+0.35,z,6.4,C('#4c3d2c'),14);
+ for(let k=0;k<10;k++){const a=k/10*6.283;world.box(x+Math.cos(a)*5.7,b+0.95,z+Math.sin(a)*5.7,2.7,1.35,1.35,C('#6d5b40'),-a)}
+ world.box(x,b+1.35,z,4.4,2.0,4.4,C('#4c5540'));
+ world.box(x,b+2.75,z,2.6,1.1,2.6,C('#57624a'));
+ for(const off of[-0.85,0.85]){world.beam([x+off,b+3.1,z],[x+aim+off,b+12.5,z+5],0.34,C('#2f2d2a'));
+  glow.ell(x+aim+off,b+12.9,z+5.3,1.05,1.05,1.05,[1,0.8,0.42,0.95],7);
+  // tracer stream from AA into sky
+  for(let k=0;k<5;k++){const f=0.16+k*0.17;
+   const px=x+off+(aim-14)*f,py=b+3.1+34*f,pz=z+5-26*f;
+   glow.beam([px,py,pz],[px-1.4,py+3.4,pz-2.6],0.17,[1,0.62,0.28,0.9])}}
+ for(let k=0;k<6;k++)world.box(x-4.4+k*0.95,b+0.75,z+4.9,0.8,1.5,0.8,C('#8a6f4d'))}
+bigAA(36,-58,-4);bigAA(-44,-92,5);bigAA(88,-128,-6);bigAA(18,-168,3);bigAA(-62,-150,6);
+function artillery(x,z){const b=groundH(x,z);
+ world.disc(x,b+0.3,z,5.6,C('#4c3d2c'),12);
+ world.box(x,b+1.1,z,3.2,1.7,5.2,C('#4c5540'),0.35);
+ world.beam([x,b+2.0,z],[x-4.5,b+8.8,z-7.5],0.42,C('#33302e'));
+ glow.ell(x-4.9,b+9.3,z-8.1,1.5,1.5,1.5,[1,0.82,0.45,0.95],8);
+ glow.ell(x-4.9,b+9.3,z-8.1,2.3,1.7,2.3,[1,0.55,0.2,0.55],8);
+ for(let k=0;k<7;k++)world.box(x+3.6,b+0.7+(k>3?1.25:0),z-2.4+(k%4)*1.15,0.95,1.25,0.95,C('#7a6238'));
+ // shell arc
+ for(let k=0;k<7;k++){const f=k/6,px=x-4.5-38*f,py=b+8.8+30*f-26*f*f,pz=z-7.5-52*f;
+  glow.ell(px,py,pz,0.34,0.34,0.34,[1,0.85,0.55,0.95],6)}}
+artillery(50,-104);artillery(-52,-122);artillery(112,-86);artillery(8,-196);artillery(-80,-84);
+// trench lines foreground + midground, zigzag with sandbags & barbed wire
+function trench(z0,x0,x1){for(let x=x0;x<x1;x+=6){const z=z0+((Math.floor(x/6)%2)?3.2:-3.2),b=groundH(x,z);
+ world.box(x,b+0.28,z,6.4,0.55,3.0,C('#382d22'),(Math.floor(x/6)%2)?0.5:-0.5);
+ world.box(x,b+0.95,z+2.1,6.2,1.15,1.25,C('#6d5b40'),(Math.floor(x/6)%2)?0.5:-0.5);
+ for(let k=0;k<4;k++)world.box(x-2.4+k*1.6,b+1.65,z+2.1,1.35,0.55,0.95,C('#7d6a4a'),(Math.floor(x/6)%2)?0.5:-0.5)}
+ for(let x=x0;x<x1;x+=4.5){const b=groundH(x,z0-5.5);
+  world.beam([x,b,z0-5.5],[x+0.7,b+1.7,z0-5.5],0.11,C('#2e2a24'));
+  world.beam([x+2.2,b,z0-6.4],[x+1.5,b+1.7,z0-6.4],0.11,C('#2e2a24'))}
+ world.beam([x0,groundH(x0,z0-5.5)+1.55,z0-5.5],[x1,groundH(x1,z0-5.5)+1.55,z0-5.5],0.06,[0.2,0.19,0.18,0.9]);
+ world.beam([x0,groundH(x0,z0-6.4)+1.1,z0-6.4],[x1,groundH(x1,z0-6.4)+1.1,z0-6.4],0.06,[0.2,0.19,0.18,0.9])}
+trench(-30,-66,52);trench(-76,-58,30);trench(-128,-46,44);trench(-184,-30,60);
+// ground explosions: fireball, debris, smoke column, crater glow
+function explosion(x,z,s){const b=groundH(x,z);
+ world.disc(x,b+0.3,z,4.6*s,C('#2e241b'),12);
+ glow.ell(x,b+3.2*s,z,3.1*s,3.6*s,3.1*s,[1,0.52,0.16,0.96],9);
+ glow.ell(x,b+5.4*s,z,2.0*s,3.0*s,2.0*s,[1,0.78,0.34,0.96],9);
+ glow.ell(x,b+7.4*s,z,1.15*s,2.1*s,1.15*s,[1,0.9,0.6,0.95],8);
+ for(let k=0;k<9;k++){const a=k/9*6.283;
+  world.beam([x,b+2.5*s,z],[x+Math.cos(a)*(5+rnd(k+x)*5)*s,b+(6+rnd(k+z)*6)*s,z+Math.sin(a)*(5+rnd(k)*5)*s],0.2*s,C('#3a2f24'))}
+ for(let k=0;k<6;k++)smoke.ell(x+k*2.8*s,b+(9+k*6)*s,z-k*1.6*s,(2.8+k*1.7)*s,(3.2+k*1.5)*s,(2.8+k*1.7)*s,[0.24,0.22,0.22,0.42-k*0.055],8)}
+explosion(24,-96,1.15);explosion(-34,-118,1.0);explosion(76,-148,1.3);
+explosion(-6,-158,0.9);explosion(44,-206,1.2);explosion(-58,-70,0.8);
+// wrecked aircraft on ground + fuel drums + crates depot
+{const x=-40,z=-54,b=groundH(x,z);
+ world.box(x,b+1.3,z,2.2,2.0,11,C('#5d4a3a'),0.7);
+ world.box(x-4.5,b+0.7,z+2,10,0.5,2.6,C('#6b5540'),0.7);
+ world.box(x+5,b+0.6,z-3,7,0.5,2.2,C('#4f4034'),1.1);
+ glow.ell(x,b+3.2,z-2,1.8,2.4,1.8,[1,0.52,0.16,0.95],8);
+ for(let k=0;k<4;k++)smoke.ell(x+k*2.2,b+6+k*5,z-2-k,2.3+k*1.4,2.7+k*1.2,2.3+k*1.4,[0.22,0.2,0.2,0.38-k*0.06],8)}
+for(let i=0;i<22;i++){const x=30+rnd(i*3.3)*26,z=-40-rnd(i*5.1)*22,b=groundH(x,z);
+ world.ell(x,b+0.85,z,0.72,0.85,0.72,[C('#5a6248'),C('#6e5138'),C('#4c5540')][i%3],8)}
+for(let i=0;i<14;i++){const x=-58+rnd(i*4.1)*24,z=-34-rnd(i*6.3)*18,b=groundH(x,z);
+ world.box(x,b+0.8,z,1.7,1.6,1.7,C('#7a6238'),rnd(i)*1.2)}
+
+
+// ---- mountains: varied ridges, facets, snow, rock strata, vegetation ----
+function peak(cx,cz,r,h,sd){
+ const seg=11,levels=6,base=groundH(cx,cz)-3;
+ const ring=[];
+ for(let l=0;l<=levels;l++){
+  const f=l/levels,rr=r*Math.pow(1-f,0.82)*(1+ (rnd(sd+l*3)-0.5)*0.14);
+  const y=base+h*Math.pow(f,1.12),pts=[];
+  for(let i=0;i<seg;i++){const a=i/seg*6.283+sd;
+   const jr=rr*(0.78+rnd(sd*7+l*13+i*3.1)*0.44);
+   pts.push([cx+Math.cos(a)*jr*(1.25+rnd(sd+i)*0.3),y+(rnd(sd+l+i*2)-0.5)*h*0.045,cz+Math.sin(a)*jr])}
+  ring.push(pts)}
+ const veg=[C('#4c6136'),C('#5a6e3e'),C('#42552f'),C('#67784a')];
+ const rock=[C('#6e6258'),C('#7d7062'),C('#5d534b'),C('#8a7a68'),C('#65584c')];
+ for(let l=0;l<levels;l++)for(let i=0;i<seg;i++){
+  const j=(i+1)%seg,f=l/levels;
+  let col;
+  if(f>0.72)col=rnd(sd+l*9+i)>0.28?C('#e9e4da'):C('#cfc8bc');       // snow cap, broken
+  else if(f>0.52)col=rock[(i+l)%rock.length];                       // bare rock
+  else if(f>0.30)col=rnd(sd+i*3+l)>0.45?rock[(i+2)%rock.length]:veg[(i+l)%veg.length]; // scree/forest mix
+  else col=veg[(i*2+l)%veg.length];                                 // vegetation skirt
+  if(l%2===1&&f>0.3&&f<0.72)col=C('#574c42');                       // strata band
+  world.quad(ring[l][i],ring[l][j],ring[l+1][j],ring[l+1][i],col)}
+ // snow gullies + rock ribs running down
+ for(let i=0;i<seg;i+=2){const a=i/seg*6.283+sd;
+  world.beam([cx+Math.cos(a)*r*0.16,base+h*0.94,cz+Math.sin(a)*r*0.13],
+             [cx+Math.cos(a)*r*0.62,base+h*0.42,cz+Math.sin(a)*r*0.5],r*0.035,
+             i%4?C('#ddd6ca'):C('#5d534b'))}
+ // tree clusters on lower slopes
+ for(let i=0;i<26;i++){const a=rnd(sd*11+i*3.7)*6.283,rr=r*(0.62+rnd(sd+i*5)*0.34);
+  const x=cx+Math.cos(a)*rr*1.2,z=cz+Math.sin(a)*rr,y=base+h*Math.pow(1-rr/r,1.4)*0.8;
+  world.ell(x,y+2.2,z,2.6+rnd(i+sd)*2.2,2.2+rnd(i*2+sd)*1.8,2.6+rnd(i*3+sd)*2.2,
+   [C('#3e5430'),C('#4c6136'),C('#556b3a')][i%3],7)}}
+// left ridge chain (varied heights/shapes)
+peak(-205,-300,95,86,1.7);peak(-150,-345,80,64,4.2);peak(-255,-235,78,58,7.9);
+peak(-185,-190,58,38,2.6);peak(-235,-380,110,104,9.4);
+// right ridge behind city
+peak(215,-320,92,78,3.3);peak(165,-385,105,96,6.1);peak(262,-250,74,54,8.8);
+peak(205,-195,54,34,5.5);
+// far centre range, hazy layers
+peak(-70,-455,120,92,11.2);peak(45,-475,135,110,13.6);peak(150,-450,105,84,15.1);
+peak(-175,-460,115,88,17.4);
+// near foothills framing left/right edges
+peak(-228,-110,66,30,19.3);peak(238,-120,70,33,21.7);
+
 const bal=new Mesh();
 bal.ell(0,0,0,7,5.4,13,[0.62,0.55,0.42,1],12);
 bal.box(0,-6.4,0,2.4,2.2,3.4,C('#4c3d2c'));
@@ -160,9 +364,15 @@ bal.beam([-3,-4,4],[0,-5.4,1],0.09,C('#2e2a24'));bal.beam([3,-4,4],[0,-5.4,1],0.
 bal.beam([-3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));bal.beam([3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));
 bal.build();
 const clouds=new Mesh();
-for(let i=0;i<16;i++){const x=-260+rnd(i*9.1)*520,y=88+rnd(i*4.7)*52,z=-180-rnd(i*6.3)*280;
+for(let i=0;i<34;i++){const x=-340+rnd(i*9.1)*680,y=72+rnd(i*4.7)*86,z=-150-rnd(i*6.3)*360;
  const warm=i%3===0?[0.98,0.80,0.64,0.38]:[0.94,0.88,0.82,0.34];
- for(let k=0;k<4;k++)clouds.ell(x+k*13-20,y+(rnd(i+k)-0.5)*4,z+(rnd(i*2+k)-0.5)*10,10+rnd(i+k*3)*8,5.5,8,warm,9)}
+ for(let k=0;k<6;k++)clouds.ell(x+k*11-27,y+(rnd(i+k)-0.5)*6-Math.abs(k-2.5)*1.4,z+(rnd(i*2+k)-0.5)*12,9+rnd(i+k*3)*9,4.6+rnd(i+k)*2.6,7.5,warm,9)}
+for(let f=0;f<3;f++)for(let i=0;i<5;i++){const x=-150+f*130+(i-2)*13,y=76+f*13-Math.abs(i-2)*2.4,z=-330-f*36;
+ clouds.box(x,y,z,9,0.55,2.0,[0.22,0.24,0.26,0.82]);clouds.box(x,y,z+2.6,3.4,0.5,1.3,[0.22,0.24,0.26,0.82]);
+ clouds.box(x,y+0.4,z,0.9,0.8,5.2,[0.22,0.24,0.26,0.82])}
+for(let i=0;i<26;i++){const x=-120+rnd(i*3.7)*240,y=52+rnd(i*5.3)*34,z=-140-rnd(i*6.1)*180;
+ clouds.beam([x-1.7,y,z],[x,y+0.55,z],0.16,[0.16,0.16,0.17,0.85]);
+ clouds.beam([x,y+0.55,z],[x+1.7,y,z],0.16,[0.16,0.16,0.17,0.85])}
 clouds.build();world.build();smoke.build();glow.build();
 // aircraft like the reference: sleek monoplane seen from behind
 function aircraft(body,accent){
@@ -199,6 +409,7 @@ function upload(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);m.n=m.v.length/10}
 const tracers=dynMesh(),flakM=dynMesh(),trailM=dynMesh();
 const P={bank:-0.06,pitch:0,speed:118,alt:412,hdg:24,ammo:412,air:86};
+function glowFlak(x,y,z){flakM.ell(x,y,z,1.1,1.0,1.1,[1,0.6,0.25,0.75],7)}
 function frame(){
  if(!SHOT){T+=1/60;const steer=(mouse.x-640)/640;
   P.bank+=((keys['a']?-0.7:keys['d']?0.7:steer*0.55)-P.bank)*0.06;
@@ -250,8 +461,8 @@ function frame(){
    mf.ell(bank*4+s*gx,15.4,-3.4,0.55,0.55,1.1,[1,0.85,0.45,0.9],7);
   mf.build();mf.draw(I);gl.deleteBuffer(mf.buf)}
  flakM.v=[];
- for(let i=0;i<7;i++){const fx=-34+rnd(i*7.3)*86,fy=26+rnd(i*3.9)*22,fz=-95-rnd(i*5.1)*130;
-  flakM.ell(fx,fy,fz,2.6,2.2,2.6,[0.16,0.15,0.15,0.55],8);
+ for(let i=0;i<15;i++){const fx=-54+rnd(i*7.3)*126,fy=26+rnd(i*3.9)*22,fz=-95-rnd(i*5.1)*130;
+  flakM.ell(fx,fy,fz,3.4,2.9,3.4,[0.15,0.14,0.14,0.62],8); glowFlak(fx,fy,fz);
   flakM.ell(fx+1.6,fy+1,fz,1.7,1.5,1.7,[0.2,0.19,0.19,0.45],8)}
  upload(flakM);flakM.draw(I);
  trailM.v=[];
