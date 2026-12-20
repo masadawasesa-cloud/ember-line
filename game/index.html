@@ -6,11 +6,14 @@
 "use strict";
 // EMBER LINE — chase camera behind the aircraft (reference no.10 camera/HUD/tracers/depth),
 // our burning city below. One sortie: takeoff, duel, damage, return, land.
-const SHOT=new URLSearchParams(location.search).has('shot');
+const PARAMS=new URLSearchParams(location.search);
+const SHOT=PARAMS.has('shot');
+const SHOTMODE=PARAMS.get('shot')||''; // cover | takeoff | roll | climb (staged captures)
 const gl=document.getElementById('gl').getContext('webgl',{antialias:true});
 const hud=document.getElementById('hud').getContext('2d');
 let T=SHOT?3.0:0,keys={},mouse={x:640,y:400,down:0};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;
+ if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*1280;mouse.y=e.clientY/innerHeight*800});
 addEventListener('mousedown',()=>mouse.down=1);addEventListener('mouseup',()=>mouse.down=0);
@@ -69,7 +72,7 @@ Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
    [0.54,0.24,[0.98,0.46,0.10,0.88]],
    [0.30,0.42,[1.00,0.74,0.34,0.92]]];
   for(const[scale,y0,col]of layers){
-   const lv=7,seg=9;let prev=null;
+   const lv=5,seg=7;let prev=null;
    for(let l=0;l<=lv;l++){
     const f=l/lv;
     // bulge low, taper and curl at the tip; radius noise breaks the cone
@@ -94,7 +97,7 @@ Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
    }
   }
  };
- const n=4+Math.floor(fr(1)*3);
+ const n=3+Math.floor(fr(1)*2);
  for(let i=0;i<n;i++){
   const a=fr(i*3+2)*6.283, rad=(i===0?0:0.24+fr(i*5+3)*0.34);
   lobe(Math.cos(a)*sx*rad,Math.sin(a)*sz*rad*0.8,
@@ -103,11 +106,11 @@ Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
        0.16+fr(i*13)*0.20, fr(i*17)*6.283);
  }
  // embers: tiny bright grains carried up-wind (+x, matching smoke lean)
- for(let i=0;i<14;i++){
+ for(let i=0;i<6;i++){
   const f=fr(i*19+4), ex=cx+(fr(i*23)-0.5)*sx*0.8+f*sx*0.55;
   const ey=cy+sy*(0.25+f*1.05), ez=cz+(fr(i*29)-0.5)*sz*0.8;
   const r=0.10+fr(i*31)*0.16;
-  this.ell(ex,ey,ez,r,r*1.5,r,[1,0.62+fr(i)*0.3,0.22,0.9-f*0.45],5);
+  this.ell(ex,ey,ez,r,r*1.5,r,[1,0.62+fr(i)*0.3,0.22,0.9-f*0.45],4);
  }
 };
 Mesh.prototype.ell=function(cx,cy,cz,rx_,ry_,rz_,col,seg){
@@ -130,7 +133,7 @@ Mesh.prototype.disc=function(cx,cy,cz,r,col,seg){seg=seg||14;
   this.tri([cx,cy,cz],[cx+Math.cos(t0)*r,cy,cz+Math.sin(t0)*r],[cx+Math.cos(t1)*r,cy,cz+Math.sin(t1)*r],col)}};
 Mesh.prototype.col=function(cx,cy,cz,h,r,col){
  // tapered faceted smoke column leaning with wind (+x), alpha fades upward; never bubbles
- const lv=5,seg=7;let prev=null;
+ const lv=4,seg=6;let prev=null;
  for(let l=0;l<=lv;l++){const f=l/lv,rr=r*0.40*(0.5+f*0.9),y=cy+h*f,ox=cx+f*f*h*0.20,pts=[];
   for(let i=0;i<seg;i++){const a=i/seg*6.283+cx*0.13+l*0.35;
    const jr=rr*(0.82+((Math.sin(cx*7+cz*3+l*11+i*5.3)*0.5+0.5)*0.36));
@@ -227,17 +230,29 @@ for(let i=0;i<26;i++){const x=-70+rnd(i*4.3)*150,z=-18-rnd(i*6.1)*52;
  world.disc(x,groundH(x,z)+0.2,z,2+rnd(i)*3.4,C('#4a3d2c'),10)}
 for(let i=0;i<12;i++){const x=-84+i*15;world.box(x,groundH(x,-34)+0.14,-34,13,0.28,26,[C('#5f7247'),C('#7d6f4a'),C('#6d7f45')][i%3])}
 for(let z=-18;z>-150;z-=9)world.box(-40,groundH(-40,z)+0.32,z,17,0.5,9.4,C('#8f945e'));
-world.beam([-43,groundH(-43,-52),-52],[-43,groundH(-43,-52)+9,-52],0.22,C('#e8e2d4'));
-world.beam([-43,groundH(-43,-52)+9,-52],[-37.5,groundH(-43,-52)+8.0,-52],0.8,[0.85,0.42,0.16,1]);
+world.beam([-60,groundH(-60,-52),-52],[-60,groundH(-60,-52)+9,-52],0.22,C('#e8e2d4'));
+world.beam([-60,groundH(-60,-52)+9,-52],[-55,groundH(-60,-52)+8.2,-52],0.55,[0.85,0.42,0.16,1]);
 for(let z=-22;z>-146;z-=8){world.box(-31.5,groundH(-31.5,z)+0.55,z,1.6,0.7,3.2,C('#e8e2d4'));
  world.box(-48.5,groundH(-48.5,z)+0.55,z,1.6,0.7,3.2,C('#e8e2d4'))}
 for(let k=0;k<5;k++)world.box(-46+k*3.2,groundH(-40,-24)+0.5,-24,2.0,0.45,6.5,C('#e8e2d4'));
-{const px=-66,pz=-66,pb=groundH(px,pz);
+// grass strip detail: mowed centre, wheel tracks, threshold chevrons, edge cones
+for(let z=16;z>-158;z-=8){world.box(-40,groundH(-40,z)+0.42,z,9.5,0.34,8.4,C('#9aa468'));
+ world.box(-43.2,groundH(-43.2,z)+0.58,z,0.85,0.16,8.4,C('#6d6c46'));
+ world.box(-36.8,groundH(-36.8,z)+0.58,z,0.85,0.16,8.4,C('#6d6c46'))}
+for(let k=0;k<4;k++)world.box(-46.5+k*4.3,groundH(-40,10)+0.62,10,2.6,0.3,7.5,C('#e8e2d4'));
+for(let z=14;z>-156;z-=8){world.box(-49.6,groundH(-49.6,z)+0.55,z,0.7,0.22,8.4,C('#ddd6c2'));
+ world.box(-30.4,groundH(-30.4,z)+0.55,z,0.7,0.22,8.4,C('#ddd6c2'))}
+for(let z=12;z>-150;z-=16)for(const exx of[-50.5,-29.5]){
+ world.pyramid(exx,groundH(exx,z)+0.4,z,1.5,1.7,1.5,C('#c96a34'));
+ world.box(exx,groundH(exx,z)+1.15,z,0.9,0.45,0.9,C('#e8e2d4'))}
+for(let i=0;i<70;i++){const x=-49+rnd(i*3.9)*18,z=14-rnd(i*5.7)*164;
+ world.beam([x,groundH(x,z)+0.45,z],[x+(rnd(i)-0.5)*0.8,groundH(x,z)+1.5+rnd(i*2)*0.7,z],0.09,C('#77854e'))}
+{const px=-82,pz=-66,pb=groundH(px,pz);
  world.box(px,pb+1.5,pz,2.0,1.8,9.5,C('#7e3b2e'),0.25);
  world.box(px,pb+2.1,pz-1,13.5,0.45,2.6,C('#8a4636'),0.25);
  world.box(px,pb+2.4,pz+4.2,4.6,0.4,1.7,C('#5d2a20'),0.25)}
-world.box(-62,groundH(-62,-96)+4,-96,20,8,15,C('#6d5b40'));
-world.pyramid(-62,groundH(-62,-96)+8,-96,21,5,16,C('#54432f'));
+world.box(-80,groundH(-80,-96)+4,-96,20,8,15,C('#6d5b40'));
+world.pyramid(-80,groundH(-80,-96)+8,-96,21,5,16,C('#54432f'));
 for(let i=0;i<3;i++)world.pyramid(-66+i*9,groundH(-66+i*9,-126),-126,6,3.4,7,C('#7a6a4a'));
 
 // ---- world enrichment: density, depth, war atmosphere (frame checkpoint) ----
@@ -248,7 +263,7 @@ for(let i=0;i<70;i++){const x=-230+rnd(i*3.3)*210,z=-330-rnd(i*5.7)*90;if(x>-40&
  if(i%5===0){world.box(x+3,b+h+7,z,2,14,2,C('#54453a'));
   for(let k=0;k<4;k++)smoke.col(x+3+k*4,(b+h+16+k*7)-(3+k*1.6),z-k*2,(3+k*1.6)*2.1,3+k*2,[0.34,0.32,0.31,0.30-k*0.05])}}
 // foreground village left, close to camera path
-for(let i=0;i<26;i++){const x=-118+rnd(i*4.1)*72,z=-38-rnd(i*6.3)*86;if(Math.abs(x+88)<14)continue;
+for(let i=0;i<26;i++){const x=-132+rnd(i*4.1)*62,z=-38-rnd(i*6.3)*86;if(Math.abs(x+88)<14)continue;
  const w=6+rnd(i*3)*5,d=6+rnd(i*5)*5,h=5+rnd(i*7)*8,b=groundH(x,z),burnt=rnd(i*11)<0.3;
  world.box(x,b+h/2,z,w,h,d,burnt?C('#40342b'):[C('#8d7357'),C('#9a7f5f'),C('#7d654c')][i%3],(rnd(i*13)-0.5)*0.5);
  if(!burnt)world.pyramid(x,b+h,z,w*1.08,2.4+rnd(i)*1.6,d*1.08,C('#5d4234'));
@@ -256,7 +271,7 @@ for(let i=0;i<26;i++){const x=-118+rnd(i*4.1)*72,z=-38-rnd(i*6.3)*86;if(Math.abs
   for(let k=0;k<4;k++)smoke.col(x+k*2.2,(b+h+4+k*5.5)-(2.6+k*1.1),z-k,(2.6+k*1.1)*2.1,2+k*1.3,[0.34,0.31,0.30,0.10])}
  for(let wy=2;wy<h-1;wy+=2.6)if(rnd(i*17+wy)>0.45)glow.box(x+(rnd(i+wy)-0.5)*w*0.6,b+wy,z+d/2+0.07,0.8,1.05,0.1,[1,0.72,0.34,1]);}
 // hedgerows, field boundaries, roads foreground
-for(let i=0;i<90;i++){const x=-190+rnd(i*2.9)*230,z=18-rnd(i*4.7)*250;if(x>8&&z<-55)continue;
+for(let i=0;i<90;i++){const x=-190+rnd(i*2.9)*230,z=18-rnd(i*4.7)*250;if(x>8&&z<-55)continue;if(x>-60&&x<-20&&z<20&&z>-175)continue;
  const b=groundH(x,z),a=rnd(i*6)*3.14;
  world.beam([x,b+0.7,z],[x+Math.cos(a)*14,b+0.7,z+Math.sin(a)*14],0.55,C('#3e4f2e'))}
 for(let z=24;z>-260;z-=9){world.box(-24+Math.sin(z*0.02)*7,groundH(-24,z)+0.16,z,5.5,0.32,9.4,C('#57483a'));
@@ -282,7 +297,7 @@ for(let i=0;i<8;i++)vehicle(-24+Math.sin((-70-i*24)*0.02)*7,-70-i*24,i===5,i%3==
 for(let i=0;i<6;i++)vehicle(118,-80-i*30,i===2,i%2===0);
 for(let i=0;i<5;i++)vehicle(74,-120-i*28,false,i%2===1);
 // AA batteries + artillery with muzzle glow, sandbags
-for(const[ax,az]of[[-34,-70],[22,-150],[112,-92],[58,-262],[-58,-196],[142,-230]]){const b=groundH(ax,az);
+for(const[ax,az]of[[-66,-70],[22,-150],[112,-92],[58,-262],[-58,-196],[142,-230]]){const b=groundH(ax,az);
  world.disc(ax,b+0.3,az,5.2,C('#4c3d2c'),12);
  for(let k=0;k<8;k++){const a=k/8*6.283;world.box(ax+Math.cos(a)*4.6,b+0.8,az+Math.sin(a)*4.6,2.2,1.1,1.1,C('#6d5b40'),-a)}
  world.box(ax,b+1.0,az,3.4,1.5,3.4,C('#4c5540'));
@@ -290,13 +305,13 @@ for(const[ax,az]of[[-34,-70],[22,-150],[112,-92],[58,-262],[-58,-196],[142,-230]
  world.beam([ax+0.9,b+1.7,az],[ax-2.1,b+8.5,az+4],0.3,C('#33302e'));
  glow.beam([ax-3,b+8.5,az+4],[ax-4.4,b+11.2,az+5.8],0.20,[1,0.82,0.48,0.95])}
 // rubble, ruined walls, craters dense foreground/midground
-for(let i=0;i<130;i++){const x=-70+rnd(i*3.1)*210,z=-30-rnd(i*5.9)*240;const b=groundH(x,z);
+for(let i=0;i<130;i++){const x=-70+rnd(i*3.1)*210,z=-30-rnd(i*5.9)*240;if(x>-58&&x<-22&&z>-175)continue;const b=groundH(x,z);
  if(i%3===0)world.disc(x,b+0.22,z,1.4+rnd(i)*2.8,C('#382d22'),9);
  else world.box(x,b+0.5+rnd(i)*0.8,z,1+rnd(i*2)*2.6,0.8+rnd(i*3)*1.8,1+rnd(i*4)*2.2,[C('#5d4c3a'),C('#4a3d31'),C('#6b5a49')][i%3],rnd(i*7)*3)}
 for(let i=0;i<36;i++){const x=14+rnd(i*4.3)*132,z=-70-rnd(i*6.7)*220;const b=groundH(x,z);
  world.box(x,b+2.4,z,5+rnd(i)*4,4.8+rnd(i*2)*3,0.9,C('#4f4034'),rnd(i*3)*3.14)}
 // trees: green copses + burnt, foreground framing
-for(let i=0;i<110;i++){const x=-210+rnd(i*2.7)*250,z=16-rnd(i*4.9)*290;if(x>6&&z<-52)continue;if(z>-62&&x>-78&&x<58)continue;if(Math.abs(x+88)<13)continue;
+for(let i=0;i<110;i++){const x=-210+rnd(i*2.7)*250,z=16-rnd(i*4.9)*290;if(x>6&&z<-52)continue;if(x>-60&&x<-20&&z<20&&z>-175)continue;if(Math.abs(x+88)<13)continue;
  const b=groundH(x,z),burnt=rnd(i*9)<0.42;
  world.beam([x,b,z],[x+(rnd(i)-0.5)*1.4,b+4.2+rnd(i*2)*2.4,z],0.32,C('#3a2f24'));
  if(burnt){world.beam([x,b+3,z],[x+2.4,b+5.8,z+0.7],0.15,C('#33291f'));
@@ -312,7 +327,7 @@ for(let i=0;i<110;i++){const x=-210+rnd(i*2.7)*250,z=16-rnd(i*4.9)*290;if(x>6&&z
 for(const[cx,cz]of[[104,-282],[112,-282],[96,-292]]){const b=groundH(cx,cz);
  world.box(cx,b+17,cz,4.2,34,4.2,C('#7a5540'));
  for(let k=0;k<5;k++)smoke.col(cx+k*3.4,(b+37+k*7)-(3.6+k*1.6),cz-k*1.4,(3.6+k*1.6)*2.1,3.2+k*2,[0.36,0.34,0.33,0.34-k*0.05])}
-for(const[sx,sz]of[[30,-120],[126,-206],[-44,-160]]){const b=groundH(sx,sz);
+for(const[sx,sz]of[[30,-120],[126,-206],[-66,-160]]){const b=groundH(sx,sz);
  world.box(sx,b+1.2,sz,3,2.4,3,C('#3d3830'));
  glow.beam([sx,b+2.6,sz],[sx-26,b+58,sz-34],0.55,[1,0.9,0.68,0.028]);
  glow.beam([sx,b+2.6,sz],[sx-1.2,b+5.2,sz-1.6],0.34,[1,0.92,0.72,0.8])}
@@ -339,7 +354,7 @@ function bigTank(x,z,ryy,burning){
  for(let k=0;k<3;k++)smoke.col(x+(rnd(x+k)-0.5)*4,(b+1.2)-(1.4+k*0.7),z+7+k*5,(1.4+k*0.7)*2.1,2.8+k*1.8,[0.62,0.55,0.44,0.22-k*0.05])}
 bigTank(-17,-46,0.10,false);bigTank(-20,-66,-0.06,false);bigTank(-15,-88,0.14,true);
 bigTank(-23,-112,0.02,false);bigTank(64,-74,-0.12,false);bigTank(70,-102,0.08,false);
-bigTank(58,-132,-0.05,true);bigTank(96,-58,0.18,false);bigTank(-38,-138,0.3,false);
+bigTank(58,-132,-0.05,true);bigTank(96,-58,0.18,false);bigTank(-66,-138,0.3,false);
 function bigAA(x,z,aim){const b=groundH(x,z);
  world.disc(x,b+0.35,z,6.4,C('#4c3d2c'),14);
  for(let k=0;k<10;k++){const a=k/10*6.283;world.box(x+Math.cos(a)*5.7,b+0.95,z+Math.sin(a)*5.7,2.7,1.35,1.35,C('#6d5b40'),-a)}
@@ -352,7 +367,7 @@ function bigAA(x,z,aim){const b=groundH(x,z);
    glow.beam([x+aim+off-13*f,b+12.5+26.5*f,z+5-29*f],
              [x+aim+off-13*g,b+12.5+26.5*g,z+5-29*g],0.14,[1,0.72,0.38,0.95])}}
  for(let k=0;k<6;k++)world.box(x-4.4+k*0.95,b+0.75,z+4.9,0.8,1.5,0.8,C('#8a6f4d'))}
-bigAA(36,-58,-4);bigAA(-44,-92,5);bigAA(88,-128,-6);bigAA(18,-168,3);bigAA(-62,-150,6);
+bigAA(36,-58,-4);bigAA(-66,-92,5);bigAA(88,-128,-6);bigAA(18,-168,3);bigAA(-62,-150,6);
 function artillery(x,z){const b=groundH(x,z);
  world.disc(x,b+0.3,z,5.6,C('#4c3d2c'),12);
  world.box(x,b+1.1,z,3.2,1.7,5.2,C('#4c5540'),0.35);
@@ -363,9 +378,9 @@ function artillery(x,z){const b=groundH(x,z);
  for(let k=0;k<7;k++){const f=k/7,g=(k+1)/7;
   glow.beam([x-4.5-38*f,b+8.8+30*f-26*f*f,z-7.5-52*f],
             [x-4.5-38*g,b+8.8+30*g-26*g*g,z-7.5-52*g],0.11,[1,0.84,0.52,0.9])}}
-artillery(50,-104);artillery(-52,-122);artillery(112,-86);artillery(8,-196);artillery(-80,-84);
+artillery(50,-104);artillery(-70,-122);artillery(112,-86);artillery(8,-196);artillery(-80,-84);
 // trench lines foreground + midground, zigzag with sandbags & barbed wire
-function trench(z0,x0,x1){for(let x=x0;x<x1;x+=6){const z=z0+((Math.floor(x/6)%2)?3.2:-3.2),b=groundH(x,z);
+function trench(z0,x0,x1){for(let x=x0;x<x1;x+=6){if(x>-62&&x<-18)continue;const z=z0+((Math.floor(x/6)%2)?3.2:-3.2),b=groundH(x,z);
  world.box(x,b+0.28,z,6.4,0.55,3.4,C('#2c2118'),(Math.floor(x/6)%2)?0.5:-0.5);
  world.box(x,b+0.82,z+2.2,6.2,1.0,1.45,C('#77644a'),(Math.floor(x/6)%2)?0.5:-0.5);
  for(let k=0;k<4;k++)world.box(x-2.4+k*1.6,b+1.65,z+2.1,1.35,0.55,0.95,C('#7d6a4a'),(Math.floor(x/6)%2)?0.5:-0.5)}
@@ -383,9 +398,9 @@ function explosion(x,z,s){const b=groundH(x,z);
   world.beam([x,b+2.5*s,z],[x+Math.cos(a)*(5+rnd(k+x)*5)*s,b+(6+rnd(k+z)*6)*s,z+Math.sin(a)*(5+rnd(k)*5)*s],0.2*s,C('#3a2f24'))}
  for(let k=0;k<6;k++)smoke.col(x+k*2.8*s,(b+(9+k*6)*s)-((3.2+k*1.5)*s),z-k*1.6*s,((3.2+k*1.5)*s)*2.1,(2.8+k*1.7)*s,[0.24,0.22,0.22,0.42-k*0.055])}
 explosion(24,-96,1.15);explosion(-34,-118,1.0);explosion(76,-148,1.3);
-explosion(-6,-158,0.9);explosion(44,-206,1.2);explosion(-58,-70,0.8);
+explosion(-6,-158,0.9);explosion(44,-206,1.2);explosion(-72,-70,0.8);
 // wrecked aircraft on ground + fuel drums + crates depot
-{const x=-40,z=-54,b=groundH(x,z);
+{const x=-66,z=-54,b=groundH(x,z);
  world.box(x,b+1.3,z,2.2,2.0,11,C('#5d4a3a'),0.7);
  world.box(x-4.5,b+0.7,z+2,10,0.5,2.6,C('#6b5540'),0.7);
  world.box(x+5,b+0.6,z-3,7,0.5,2.2,C('#4f4034'),1.1);
@@ -393,7 +408,7 @@ explosion(-6,-158,0.9);explosion(44,-206,1.2);explosion(-58,-70,0.8);
  for(let k=0;k<4;k++)smoke.col(x+k*2.2,(b+6+k*5)-(2.7+k*1.2),z-2-k,(2.7+k*1.2)*2.1,2.3+k*1.4,[0.22,0.2,0.2,0.38-k*0.06])}
 for(let i=0;i<22;i++){const x=30+rnd(i*3.3)*26,z=-40-rnd(i*5.1)*22,b=groundH(x,z);
  world.ell(x,b+0.85,z,0.72,0.85,0.72,[C('#5a6248'),C('#6e5138'),C('#4c5540')][i%3],8)}
-for(let i=0;i<14;i++){const x=-58+rnd(i*4.1)*24,z=-34-rnd(i*6.3)*18,b=groundH(x,z);
+for(let i=0;i<14;i++){const x=-80+rnd(i*4.1)*18,z=-34-rnd(i*6.3)*18,b=groundH(x,z);
  world.box(x,b+0.8,z,1.7,1.6,1.7,C('#7a6238'),rnd(i)*1.2)}
 
 
@@ -487,23 +502,123 @@ function aircraft(body,accent){
  m.quad([0.14,0.3,7.7],[0.14,2.3,7.7],[0.14,2.5,6.6],[0.14,0.3,5.2],body);
  m.ell(0,0,-6.9,0.42,0.42,0.8,accent,8);
  const prop=new Mesh();prop.disc(0,0,0,3.1,[0.16,0.15,0.14,0.30],20);
- return{m:m.build(),prop:prop.build()}}
+ // fixed gear: legs, axle, spoked wheels, tail skid (visible on the roll, tucked in climb)
+ const gear=new Mesh();
+ for(const s of[-1,1]){
+  gear.beam([s*1.1,-0.9,-2.6],[s*2.5,-3.1,-3.4],0.22,C('#3a332c'));
+  gear.beam([s*1.1,-0.9,-4.4],[s*2.5,-3.1,-3.4],0.22,C('#3a332c'));
+  gear.ell(s*2.65,-3.25,-3.4,0.42,1.05,1.05,C('#26221e'),10);
+  gear.ell(s*2.65,-3.25,-3.4,0.5,0.42,0.42,C('#8a7a5c'),8);
+ }
+ gear.beam([-2.5,-3.1,-3.4],[2.5,-3.1,-3.4],0.18,C('#3a332c'));
+ gear.beam([0,-0.2,6.8],[0,-1.5,7.6],0.16,C('#3a332c'));
+ return{m:m.build(),prop:prop.build(),gear:gear.build()}}
 const player=aircraft(C('#7e3b2e'),C('#5d2a20'));
 const enemy=aircraft(C('#c07a4e'),C('#8a5638'));
 function dynMesh(){const m=new Mesh();m.buf=gl.createBuffer();return m}
 function upload(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);m.n=m.v.length/10}
 const tracers=dynMesh(),flakM=dynMesh(),trailM=dynMesh();
-const P={bank:SHOT?0.38:-0.06,pitch:0,speed:118,alt:412,hdg:24,ammo:412,air:86};
+// ---- Phase 2: grass-strip takeoff state ----
+// Start parked at the south threshold of the mowed strip (x=-40), nose north (-z)
+// toward the front. Assisted rotate: hold throttle, steer, she lifts herself.
+const STRIP_X=-40,ROTATE_KMH=84;
+const P={bank:0,pitch:0,speed:0,alt:0,hdg:0,ammo:412,air:100,
+ phase:'takeoff',throttle:0,yaw:0,vy:0,gear:1,roll:0,
+ pos:[STRIP_X,0,10]};
+P.pos[1]=groundH(STRIP_X,10)+4.35;
+if(SHOTMODE==='cover'||SHOTMODE==='1'){
+ Object.assign(P,{phase:'flight',bank:0.38,pitch:0,speed:118,alt:412,hdg:24,air:86,gear:0,throttle:1});
+ P.pos=[-1,15,2];
+}else if(SHOTMODE==='takeoff'){
+ Object.assign(P,{phase:'takeoff',throttle:0.55,speed:34,roll:0.4});
+ P.pos=[STRIP_X,groundH(STRIP_X,-6)+4.35,-6];
+}else if(SHOTMODE==='roll'){
+ Object.assign(P,{phase:'roll',throttle:1,speed:79,pitch:0.07,roll:1});
+ P.pos=[STRIP_X+1.5,groundH(STRIP_X+1.5,-64)+4.35,-64];
+}else if(SHOTMODE==='climb'){
+ Object.assign(P,{phase:'climb',throttle:1,speed:104,pitch:0.16,bank:0.14,gear:0.35,vy:6});
+ P.pos=[-34,22,-118];
+}
+let enemyPos=[11,30,-38],enemyScreen=[760,240],reticleScreen=[688,344],viewMat=null;
+function fwd(){return[-Math.sin(P.yaw),0,-Math.cos(P.yaw)]}
+function rightV(){return[Math.cos(P.yaw),0,-Math.sin(P.yaw)]}
+function project(p){
+ if(!viewMat)return[640,400];
+ const m=viewMat;
+ const cx=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12];
+ const cy=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13];
+ const cw=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
+ if(cw<=0.1)return[640,-200];
+ return[(cx/cw+1)/2*1280,(1-cy/cw)/2*800];
+}
+// wing-gun muzzle in world space: guns sit in both wings (reference no.10),
+// streams converge on the target ahead instead of leaving the fuselage centre.
+function gunPos(side,gx){
+ const f=fwd(),r=rightV();
+ const lx=side*gx,ly=-0.15;
+ const cb=Math.cos(P.bank),sb=Math.sin(P.bank);
+ const ox=lx*cb-ly*sb,oy=lx*sb+ly*cb;
+ return[P.pos[0]+r[0]*ox+f[0]*4.9,P.pos[1]+oy+f[1]*4.9,P.pos[2]+r[2]*ox+f[2]*4.9];
+}
+function stepTakeoff(dt){
+ const wantThrottle=(keys['w']||keys['arrowup']||mouse.down)?1:(keys['s']||keys['arrowdown'])?0:P.throttle;
+ P.throttle+=(wantThrottle-P.throttle)*Math.min(1,dt*1.6);
+ const steer=((keys['a']||keys['arrowleft'])?-1:(keys['d']||keys['arrowright'])?1:0)
+   +Math.max(-1,Math.min(1,(mouse.x-640)/420));
+ const airborne=P.phase==='climb'||P.phase==='flight';
+ if(!airborne){
+  // ground roll: engine vs grass drag, rudder authority grows with speed
+  const accel=P.throttle*4.4-P.speed*0.014-(Math.abs(P.pos[0]-STRIP_X)>8?1.1:0);
+  P.speed=Math.max(0,P.speed+accel*dt*3.6);
+  P.yaw+=steer*dt*0.16*Math.min(1,P.speed/55);
+  P.bank+=((steer*0.05)-P.bank)*dt*3;
+  P.roll=Math.min(1,P.speed/ROTATE_KMH);
+  P.pitch=P.speed>52?0.075*Math.min(1,(P.speed-52)/30):0.035*(1-P.speed/52);
+  const f=fwd(),v=P.speed/3.6;
+  P.pos[0]+=f[0]*v*dt;P.pos[2]+=f[2]*v*dt;
+  P.pos[1]=groundH(P.pos[0],P.pos[2])+4.35+Math.sin(T*31)*0.05*P.roll;
+  if(P.speed>=ROTATE_KMH){P.phase='climb';P.vy=2.2}
+ }else{
+  P.speed+=(118-P.speed)*dt*0.25+(keys['w']?4*dt:0);
+  const targetBank=Math.max(-0.75,Math.min(0.75,steer*0.62));
+  P.bank+=(targetBank-P.bank)*Math.min(1,dt*2.6);
+  P.yaw-=P.bank*dt*0.34;
+  const climbPitch=P.phase==='climb'?0.17:0.01;
+  const mousePitch=(400-mouse.y)/400*0.20;
+  P.pitch+=(climbPitch+mousePitch+(keys['arrowdown']?0.1:keys['arrowup']?-0.1:0)-P.pitch)*Math.min(1,dt*2.2);
+  P.vy+=((P.pitch*26)-P.vy)*dt*1.4;
+  const f=fwd(),v=P.speed/3.6;
+  P.pos[0]+=f[0]*v*dt;P.pos[2]+=f[2]*v*dt;P.pos[1]+=P.vy*dt;
+  const floor=groundH(P.pos[0],P.pos[2])+4.2;
+  if(P.pos[1]<floor){P.pos[1]=floor;P.vy=Math.max(0,P.vy)}
+  if(P.phase==='climb'&&P.pos[1]>44)P.phase='flight';
+  P.gear=Math.max(0,P.gear-dt*0.22);
+ }
+ P.alt=Math.max(0,(P.pos[1]-groundH(P.pos[0],P.pos[2])-4.35)*9.5);
+ P.hdg=((Math.round(-P.yaw*57.3)%360)+360)%360;
+ if(P.phase==='flight'&&SHOTMODE!=='cover')P.alt=Math.max(P.alt,300);
+}
 function glowFlak(x,y,z){flakM.beam([x-1.5,y,z],[x+1.5,y+0.5,z],0.22,[1,0.55,0.2,0.8]);flakM.beam([x,y-1.3,z],[x+0.4,y+1.4,z],0.18,[0.95,0.42,0.14,0.75])}
-function frame(){
- if(!SHOT){T+=1/60;const steer=(mouse.x-640)/640;
-  P.bank+=((keys['a']?-0.7:keys['d']?0.7:steer*0.55)-P.bank)*0.06;
-  P.pitch+=(((400-mouse.y)/400*0.22+(keys['w']?-0.12:keys['s']?0.12:0))-P.pitch)*0.06;
-  P.speed=118+Math.sin(T*0.7)*4;P.alt=412+Math.sin(T*0.5)*6}
- const bank=P.bank+Math.sin(T*0.9)*0.02;
- const cam=[Math.sin(bank)*3.2,25,34];
- const view=mul(persp(1.02,1280/800,0.5,900),look(cam,[bank*16,10,-70]));
+let lastTs=0;
+function frame(ts){
+ if(!SHOT){const dt=lastTs?Math.min(0.08,(ts-lastTs)/1000):1/60;lastTs=ts;T+=dt;stepTakeoff(dt)}
+ else if(SHOTMODE==='cover'){P.alt=412;P.speed=118}
+ else{P.alt=Math.max(0,(P.pos[1]-groundH(P.pos[0],P.pos[2])-4.35)*9.5);
+  if(P.phase==='climb')P.alt=Math.max(P.alt,168)}
+ const bank=P.bank+(SHOT?0:Math.sin(T*0.9)*0.015);
+ const f=fwd(),r=rightV();
+ const airborne=P.phase==='climb'||P.phase==='flight';
+ // chase camera: low behind the tail on the roll, rising as she climbs
+ const camDist=SHOTMODE==='cover'?32:27, camUp=SHOTMODE==='cover'?10:(airborne?8.5:6.2);
+ const cam=[P.pos[0]-f[0]*camDist+r[0]*Math.sin(bank)*3,
+            P.pos[1]+camUp,
+            P.pos[2]-f[2]*camDist+r[2]*Math.sin(bank)*3];
+ const lookAt=[P.pos[0]+f[0]*72+r[0]*bank*10,
+               P.pos[1]+(airborne?2.5:4.5),
+               P.pos[2]+f[2]*72+r[2]*bank*10];
+ const view=mul(persp(1.02,1280/800,0.5,900),look(cam,lookAt));
+ viewMat=view;
  gl.viewport(0,0,1280,800);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);
  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
  gl.clearColor(0.55,0.55,0.52,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -518,32 +633,71 @@ function frame(){
  bal.draw(mul(tr(-135,66+Math.sin(T*0.4)*1.6,-260),ry(0.5)));
  const teth=new Mesh();teth.beam([-135,58,-260],[-120,groundH(-120,-245)+2,-245],0.07,[0.15,0.13,0.11,0.8]);
  teth.build();teth.draw(I);gl.deleteBuffer(teth.buf);
- const ex=11+Math.sin(T*0.55)*2,ey=30+Math.sin(T*0.8)*1.2,ez=-38;
- const eM=mul(tr(ex,ey,ez),mul(rz(0.20+Math.sin(T*0.55)*0.10),ry(-0.34)));
- enemy.m.draw(mul(eM,[1.72,0,0,0,0,1.72,0,0,0,0,1.72,0,0,0,0,1]));
- gl.depthMask(false);gl.uniform1f(uFlat,1);
- enemy.prop.draw(mul(eM,mul(tr(0,0,-7.0),rx(Math.PI/2))));
- const pM=mul(tr(bank*4-2.5,15.0+Math.sin(T*1.3)*0.35,2),mul(rz(bank),rx(P.pitch)));
+ // scout: fixed for the cover, ahead-right once airborne, absent on the roll
+ if(SHOTMODE==='cover')enemyPos=[11,30,-38];
+ else if(airborne)enemyPos=[P.pos[0]+f[0]*52+r[0]*13+Math.sin(T*0.55)*2,
+                            P.pos[1]+8+Math.sin(T*0.8)*1.2,
+                            P.pos[2]+f[2]*52+r[2]*13];
+ const[ex,ey,ez]=enemyPos;
+ if(airborne){
+  const eM=mul(tr(ex,ey,ez),mul(ry(P.yaw-0.34),rz(0.20+Math.sin(T*0.55)*0.10)));
+  const eScale=SHOTMODE==='cover'?1.72:1.35;
+  enemy.m.draw(mul(eM,[eScale,0,0,0,0,eScale,0,0,0,0,eScale,0,0,0,0,1]));
+  gl.depthMask(false);gl.uniform1f(uFlat,1);
+  enemy.prop.draw(mul(eM,mul(tr(0,0,-7.0),rx(Math.PI/2))));
+  gl.depthMask(true);gl.uniform1f(uFlat,0);
+ }
+ enemyScreen=project(enemyPos);
+ reticleScreen=project([P.pos[0]+f[0]*60,P.pos[1]+3.2,P.pos[2]+f[2]*60]);
+ const bob=SHOT?0:Math.sin(T*1.3)*0.12;
+ const pM=mul(tr(P.pos[0],P.pos[1]+bob,P.pos[2]),
+              mul(ry(P.yaw),mul(rz(bank),rx(P.pitch))));
  gl.depthMask(true);gl.uniform1f(uFlat,0);
  player.m.draw(pM);
+ if(P.gear>0.03)player.gear.draw(mul(pM,tr(0,(1-P.gear)*2.2,0)));
  gl.depthMask(false);gl.uniform1f(uFlat,1);
  player.prop.draw(mul(pM,mul(tr(0,0,-7.0),rx(Math.PI/2))));
+ // dust kicked up by the wheels on the grass roll
+ if(!airborne&&P.speed>12){
+  const dust=new Mesh();
+  for(let k=0;k<11;k++){
+   const back=3+k*1.7,side=(k%2?2.4:-2.4)+(rnd(k*7+T|0)-0.5)*2;
+   const dx=P.pos[0]-f[0]*back+r[0]*side,dz=P.pos[2]-f[2]*back+r[2]*side;
+   dust.ell(dx,groundH(dx,dz)+0.55+k*0.10,dz,0.8+k*0.16,0.5+k*0.09,0.8+k*0.16,
+            [0.66,0.58,0.44,0.20-k*0.012],7);
+  }
+  dust.build();dust.draw(I);gl.deleteBuffer(dust.buf);
+ }
  tracers.v=[];
- const firing=SHOT||mouse.down||keys[' '];
- if(firing){for(const s of[-1,1])for(const gx of[3.4,5.6]){
-   const from=[bank*4-2.5+s*gx,14.8,-2.6];
-   for(let k=0;k<3;k++){const f=((T*2.2+k/3+(gx>4?0.16:0))%1);
-    const a=from.map((v,i)=>v+([ex,ey,ez+4][i]-v)*Math.max(0,f-0.30));
-    const b=from.map((v,i)=>v+([ex,ey,ez+4][i]-v)*f);
-    tracers.beam(a,b,0.055,[1,0.94,0.78,0.96])}}}
- for(let k=0;k<5;k++){const f=((T*1.9+k*0.2)%1);
-  const from=[ex-3,ey-0.4,ez+2],to=[-7,10.5,16];
-  const a=from.map((v,i)=>v+(to[i]-v)*Math.max(0,f-0.26)),b=from.map((v,i)=>v+(to[i]-v)*f);
-  tracers.beam(a,b,0.065,[1,0.48,0.22,0.95])}
+ // fire only once airborne; on the ground the mouse is throttle
+ const firing=airborne&&(SHOTMODE==='cover'||SHOTMODE==='climb'||mouse.down||keys[' ']);
+ if(firing){
+  // four wing guns; each stream starts at its own muzzle and converges
+  // on the scout — long thin segments with gaps, like reference no.10
+  const target=[ex,ey,ez];
+  for(const s of[-1,1])for(const gx of[3.4,5.6]){
+   const from=gunPos(s,gx);
+   for(let k=0;k<4;k++){
+    const ph=((T*2.6+k/4+(gx>4?0.13:0)+(s>0?0.06:0))%1);
+    const a=from.map((v,i)=>v+(target[i]-v)*Math.max(0,ph-0.20));
+    const b=from.map((v,i)=>v+(target[i]-v)*ph);
+    tracers.beam(a,b,0.045,[1,0.94,0.78,0.96]);
+   }
+  }
+  // scout answering: orange stream from its wing toward our tail, wide of us
+  for(let k=0;k<5;k++){const ph=((T*1.9+k*0.2)%1);
+   const from=[ex-3,ey-0.4,ez+2];
+   const to=[P.pos[0]-r[0]*7,P.pos[1]-3.5,P.pos[2]-f[2]*10];
+   const a=from.map((v,i)=>v+(to[i]-v)*Math.max(0,ph-0.22));
+   const b=from.map((v,i)=>v+(to[i]-v)*ph);
+   tracers.beam(a,b,0.055,[1,0.48,0.22,0.95])}
+ }
  upload(tracers);tracers.draw(I);
  if(firing){const mf=new Mesh();
-  for(const s of[-1,1])for(const gx of[3.4,5.6])
-   mf.beam([bank*4-2.5+s*gx,14.8,-2.7],[bank*4-2.5+s*gx*0.96,14.9,-4.6],0.09,[1,0.92,0.74,0.85]);
+  for(const s of[-1,1])for(const gx of[3.4,5.6]){
+   const from=gunPos(s,gx);
+   mf.beam(from,[from[0]+f[0]*2.1,from[1]+0.08,from[2]+f[2]*2.1],0.10,[1,0.92,0.74,0.9]);
+  }
   mf.build();mf.draw(I);gl.deleteBuffer(mf.buf)}
  flakM.v=[];
  for(let i=0;i<10;i++){const fx=-64+rnd(i*7.3)*150,fy=26+rnd(i*3.9)*22,fz=-95-rnd(i*5.1)*130;
@@ -551,7 +705,7 @@ function frame(){
   flakM.ell(fx+1.6,fy+1,fz,1.7,1.5,1.7,[0.2,0.19,0.19,0.45],8)}
  upload(flakM);flakM.draw(I);
  trailM.v=[];
- for(let k=0;k<9;k++)trailM.ell(ex+2+k*2.4,ey+0.8+k*1.5,ez+8+k*5.5,1.1+k*0.55,1.0+k*0.5,1.1+k*0.55,[0.2,0.19,0.19,0.42-k*0.04],8);
+ if(airborne)for(let k=0;k<9;k++)trailM.ell(ex+2+k*2.4,ey+0.8+k*1.5,ez+8+k*5.5,1.1+k*0.55,1.0+k*0.5,1.1+k*0.55,[0.2,0.19,0.19,0.42-k*0.04],8);
  upload(trailM);trailM.draw(I);
  gl.uniform1f(uFlat,0);
  smoke.draw(I);glow.draw(I);
@@ -570,10 +724,15 @@ function drawHUD(ex,ey,bank){
  for(let d=-40;d<=40;d+=10){const px=640+d*3.4;x.beginPath();x.moveTo(px,28);x.lineTo(px,d%20?36:42);x.stroke();
   if(d%20===0)x.fillText(String((P.hdg+d+360)%360).padStart(3,'0'),px,62)}
  x.fillStyle='#ffb35c';x.beginPath();x.moveTo(640,18);x.lineTo(631,32);x.lineTo(649,32);x.closePath();x.fill();
+ const airborne=P.phase==='climb'||P.phase==='flight';
+ const obj=P.phase==='takeoff'?['TAKE OFF','grass strip · into the wind']
+  :P.phase==='roll'?['TAKE OFF','she lifts at '+ROTATE_KMH+' km/h']
+  :P.phase==='climb'?['CLIMB OUT','scout ahead · guns free']
+  :['DOWN THE SCOUT','then bring her home'];
  x.textAlign='left';x.fillStyle=ink;x.font='700 20px system-ui,sans-serif';
- x.fillText('DOWN THE SCOUT',34,44);
+ x.fillText(obj[0],34,44);
  x.font='500 16px system-ui,sans-serif';x.fillStyle=dim;
- x.fillText('then bring her home',34,68);
+ x.fillText(obj[1],34,68);
  function arc(cx,cy,r,a0,a1,val,unit,label,frac){
   x.strokeStyle='rgba(20,26,28,0.45)';x.lineWidth=13;
   x.beginPath();x.arc(cx,cy,r,a0,a1);x.stroke();
@@ -586,17 +745,31 @@ function drawHUD(ex,ey,bank){
   x.fillStyle=ink;x.textAlign='center';x.font='800 30px system-ui,sans-serif';
   x.fillText(val,cx,cy+4);x.font='600 14px system-ui,sans-serif';x.fillStyle=dim;
   x.fillText(unit,cx,cy+26);x.fillText(label,cx,cy+r+30)}
- arc(286,540,80,Math.PI*0.72,Math.PI*1.62,String(Math.round(P.speed)),'km/h','SPEED',0.55);
- arc(994,540,80,-Math.PI*0.62,Math.PI*0.28,String(Math.round(P.alt)),'m','ALTITUDE',0.48);
- const exx=640+ex*8.6,eyy=330-(ey-16)*7.6;
- x.strokeStyle=ink;x.lineWidth=2.4;
- x.beginPath();x.arc(688,344,16,0,6.283);x.stroke();
- x.beginPath();x.moveTo(688,316);x.lineTo(688,331);x.moveTo(688,357);x.lineTo(688,372);
- x.moveTo(660,344);x.lineTo(675,344);x.moveTo(701,344);x.lineTo(716,344);x.stroke();
- x.strokeStyle='#ff6a4d';x.lineWidth=2.6;
- x.strokeRect(exx-58,eyy-36,116,72);
- x.fillStyle='#ff8a70';x.font='700 16px system-ui,sans-serif';x.textAlign='center';
- x.fillText('SCOUT · 180 m',exx,eyy+56);
+ arc(286,540,80,Math.PI*0.72,Math.PI*1.62,String(Math.round(P.speed)),'km/h','SPEED',
+     Math.max(0.02,Math.min(1,P.speed/170)));
+ arc(994,540,80,-Math.PI*0.62,Math.PI*0.28,String(Math.round(P.alt)),'m','ALTITUDE',
+     Math.max(0.02,Math.min(1,P.alt/600)));
+ if(airborne){
+  const[rx2,ry2]=reticleScreen;
+  x.strokeStyle=ink;x.lineWidth=2.4;
+  x.beginPath();x.arc(rx2,ry2,16,0,6.283);x.stroke();
+  x.beginPath();x.moveTo(rx2,ry2-28);x.lineTo(rx2,ry2-13);x.moveTo(rx2,ry2+13);x.lineTo(rx2,ry2+28);
+  x.moveTo(rx2-28,ry2);x.lineTo(rx2-13,ry2);x.moveTo(rx2+13,ry2);x.lineTo(rx2+28,ry2);x.stroke();
+  const[exx,eyy]=enemyScreen;
+  const dist=Math.round(Math.hypot(enemyPos[0]-P.pos[0],enemyPos[1]-P.pos[1],enemyPos[2]-P.pos[2])*3.4);
+  x.strokeStyle='#ff6a4d';x.lineWidth=2.6;
+  x.strokeRect(exx-58,eyy-36,116,72);
+  x.fillStyle='#ff8a70';x.font='700 16px system-ui,sans-serif';x.textAlign='center';
+  x.fillText('SCOUT · '+dist+' m',exx,eyy+56);
+ }
+ // throttle bar + one-line prompt: the whole takeoff lesson
+ x.fillStyle='rgba(18,28,32,0.42)';x.beginPath();x.roundRect(470,716,340,52,12);x.fill();
+ x.textAlign='center';x.fillStyle=ink;x.font='700 17px system-ui,sans-serif';
+ x.fillText(!airborne?(P.speed<4?'HOLD W OR MOUSE — THROTTLE':'STEER A / D OR MOUSE · LIFTS AT '+ROTATE_KMH)
+   :P.phase==='climb'?'CLIMBING — MOUSE STEERS · CLICK FIRES':'MOUSE STEERS · CLICK FIRES',640,740);
+ x.strokeStyle=dim;x.lineWidth=4;x.beginPath();x.moveTo(520,756);x.lineTo(760,756);x.stroke();
+ x.strokeStyle='#ffb35c';x.beginPath();x.moveTo(520,756);x.lineTo(520+240*P.throttle,756);x.stroke();
+ x.fillStyle=dim;x.font='600 11px system-ui,sans-serif';x.fillText('THROTTLE',640,712);
  x.textAlign='right';x.fillStyle=ink;x.font='800 26px system-ui,sans-serif';
  x.fillText(String(P.ammo),1246,742);
  x.font='600 14px system-ui,sans-serif';x.fillStyle=dim;x.fillText('AMMO',1246,764);
@@ -604,7 +777,7 @@ function drawHUD(ex,ey,bank){
  x.strokeStyle='#ffb35c';x.beginPath();x.moveTo(1130,716);x.lineTo(1130+116*P.air/100,716);x.stroke();
  x.fillStyle=dim;x.fillText('AIRFRAME '+P.air+'%',1246,700);
  x.textAlign='left';x.font='500 15px system-ui,sans-serif';x.fillStyle=dim;
- x.fillText('mouse / A D steer · click fire',34,764);
+ x.fillText('W throttle · A D / mouse steer · click fire',34,764);
 }
 frame();
 </script></body></html>
