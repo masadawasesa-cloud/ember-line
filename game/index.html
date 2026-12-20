@@ -313,7 +313,7 @@ for(let i=0;i<14;i++){const x=-58+rnd(i*4.1)*24,z=-34-rnd(i*6.3)*18,b=groundH(x,
  world.box(x,b+0.8,z,1.7,1.6,1.7,C('#7a6238'),rnd(i)*1.2)}
 
 
-// ---- mountains: varied ridges, facets, snow, rock strata, vegetation ----
+// ---- low hazy hills only (mountains removed on Denny's word) ----
 function peak(cx,cz,r,h,sd){
  const seg=11,levels=6,base=groundH(cx,cz)-3;
  const ring=[];
@@ -329,8 +329,8 @@ function peak(cx,cz,r,h,sd){
  for(let l=0;l<levels;l++)for(let i=0;i<seg;i++){
   const j=(i+1)%seg,f=l/levels;
   let col;
-  if(f>0.72)col=rnd(sd+l*9+i)>0.28?C('#e9e4da'):C('#cfc8bc');       // snow cap, broken
-  else if(f>0.52)col=rock[(i+l)%rock.length];                       // bare rock
+  if(f>0.72)col=C('#7d8a72');       // hazy hilltop, no snow
+  else if(f>0.52)col=C('#6d7a5e');
   else if(f>0.30)col=rnd(sd+i*3+l)>0.45?rock[(i+2)%rock.length]:veg[(i+l)%veg.length]; // scree/forest mix
   else col=veg[(i*2+l)%veg.length];                                 // vegetation skirt
   if(l%2===1&&f>0.3&&f<0.72)col=C('#574c42');                       // strata band
@@ -339,23 +339,23 @@ function peak(cx,cz,r,h,sd){
  for(let i=0;i<seg;i+=2){const a=i/seg*6.283+sd;
   world.beam([cx+Math.cos(a)*r*0.16,base+h*0.94,cz+Math.sin(a)*r*0.13],
              [cx+Math.cos(a)*r*0.62,base+h*0.42,cz+Math.sin(a)*r*0.5],r*0.035,
-             i%4?C('#ddd6ca'):C('#5d534b'))}
+             i%4?C('#7d8a72'):C('#5d6a52'))}
  // tree clusters on lower slopes
  for(let i=0;i<26;i++){const a=rnd(sd*11+i*3.7)*6.283,rr=r*(0.62+rnd(sd+i*5)*0.34);
   const x=cx+Math.cos(a)*rr*1.2,z=cz+Math.sin(a)*rr,y=base+h*Math.pow(1-rr/r,1.4)*0.8;
   world.ell(x,y+2.2,z,2.6+rnd(i+sd)*2.2,2.2+rnd(i*2+sd)*1.8,2.6+rnd(i*3+sd)*2.2,
    [C('#3e5430'),C('#4c6136'),C('#556b3a')][i%3],7)}}
 // left ridge chain (varied heights/shapes)
-peak(-205,-300,95,86,1.7);peak(-150,-345,80,64,4.2);peak(-255,-235,78,58,7.9);
-peak(-185,-190,58,38,2.6);peak(-235,-380,110,104,9.4);
+peak(-205,-300,95,17,1.7);peak(-150,-345,80,13,4.2);peak(-255,-235,78,12,7.9);
+peak(-185,-190,58,8,2.6);peak(-235,-380,110,21,9.4);
 // right ridge behind city
-peak(215,-320,92,78,3.3);peak(165,-385,105,96,6.1);peak(262,-250,74,54,8.8);
-peak(205,-195,54,34,5.5);
+peak(215,-320,92,16,3.3);peak(165,-385,105,19,6.1);peak(262,-250,74,11,8.8);
+peak(205,-195,54,8,5.5);
 // far centre range, hazy layers
-peak(-70,-455,120,92,11.2);peak(45,-475,135,110,13.6);peak(150,-450,105,84,15.1);
-peak(-175,-460,115,88,17.4);
+peak(-70,-455,120,18,11.2);peak(45,-475,135,22,13.6);peak(150,-450,105,17,15.1);
+peak(-175,-460,115,18,17.4);
 // near foothills framing left/right edges
-peak(-228,-110,66,30,19.3);peak(238,-120,70,33,21.7);
+peak(-228,-110,66,8,19.3);peak(238,-120,70,8,21.7);
 
 const bal=new Mesh();
 bal.ell(0,0,0,7,5.4,13,[0.62,0.55,0.42,1],12);
