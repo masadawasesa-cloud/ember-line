@@ -13,7 +13,7 @@ addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 cv.addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*W;mouse.y=e.clientY/innerHeight*H});
 cv.addEventListener('mousedown',()=>mouse.down=1);addEventListener('mouseup',()=>mouse.down=0);
-function poly(p,c){x.fillStyle=c;x.beginPath();x.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1]);x.closePath();x.fill();x.strokeStyle='rgba(46,34,24,.35)';x.lineWidth=1.5;x.stroke()}
+function poly(p,c){x.fillStyle=c;x.beginPath();x.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)x.lineTo(p[i][0],p[i][1]);x.closePath();x.fill();if(window.__stroke){x.strokeStyle='rgba(46,34,24,.45)';x.lineWidth=2;x.stroke()}}
 function line(a,b,c,w){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
 function circ(a,r,c){x.fillStyle=c;x.beginPath();x.arc(a[0],a[1],r,0,7);x.fill()}
 function txt(s,a,b,size,c,align='left',bold=1){x.fillStyle=c;x.font=(bold?'700 ':'')+size+'px Georgia,serif';x.textAlign=align;x.fillText(s,a,b)}
