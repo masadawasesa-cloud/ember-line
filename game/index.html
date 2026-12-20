@@ -127,7 +127,7 @@ for(let gx=16;gx<148;gx+=13)for(let gz=-92;gz>-310;gz-=13){
  world.box(x,base+h/2,z,w,h,d,col,(rnd(seed*17)-0.5)*0.06);
  if(!burnt&&rnd(seed*19)>0.35)world.pyramid(x,base+h,z,w*1.05,2.6+rnd(seed)*2,d*1.05,C('#5d4234'));
  if(burnt){glow.flame(x,base+h,z,w*0.72,5.4,d*0.72);
-  for(let s=0;s<5;s++)smoke.ell(x+s*2.6,base+h+5+s*6.5,z-s*1.2,2.4+s*1.25,2.8+s*1.1,2.4+s*1.25,[0.32,0.29,0.28,0.13-s*0.018],8)}
+  for(let s=0;s<5;s++)smoke.ell(x+s*2.6,base+h+5+s*6.5,z-s*1.2,2.4+s*1.25,2.8+s*1.1,2.4+s*1.25,[0.34,0.31,0.30,0.10],8)}
  if(!burnt)for(let wy=2.5;wy<h-1;wy+=3)for(let wx=-w/2+1.4;wx<w/2-1;wx+=2.4)
   if(rnd(seed*31+wy*7+wx)>0.55)glow.box(x+wx,base+wy,z+d/2+0.06,0.85,1.15,0.1,[1,0.72,0.34,1]);
 }
@@ -135,7 +135,7 @@ world.box(52,groundH(52,-205)+11,-205,10,22,10,C('#7c6248'));
 world.pyramid(52,groundH(52,-205)+22,-205,7,17,7,C('#41332b'));
 for(const[cx,cz]of[[126,-120],[134,-132],[120,-240]]){
  const b=groundH(cx,cz);world.box(cx,b+13,cz,4.5,26,4.5,C('#6e5138'));
- for(let s=0;s<5;s++)smoke.ell(cx+s*3,b+29+s*7,cz-s,3+s*1.8,3.4+s*1.5,3+s*1.8,[0.3,0.28,0.28,0.32-s*0.04],8)}
+ for(let s=0;s<5;s++)smoke.ell(cx+s*3,b+29+s*7,cz-s,3+s*1.8,3.4+s*1.5,3+s*1.8,[0.34,0.31,0.30,0.10],8)}
 for(let i=0;i<6;i++){const z=-84-i*26,x=2+(i%2)*2.4-1.2,b=groundH(x,z);const burning=i===3;
  world.box(x,b+1.1,z,3.6,1.7,6.4,burning?C('#33291f'):C('#4c5540'));
  world.box(x,b+2.4,z-0.4,2.3,1.1,3.0,burning?C('#2b2119'):C('#57624a'));
@@ -157,6 +157,9 @@ for(let i=0;i<40;i++){const x=-140+rnd(i*7.9)*130,z=-50-rnd(i*3.3)*230;if(x>-58&
 for(let i=0;i<26;i++){const x=-70+rnd(i*4.3)*150,z=-18-rnd(i*6.1)*52;
  world.disc(x,groundH(x,z)+0.2,z,2+rnd(i)*3.4,C('#4a3d2c'),10)}
 for(let i=0;i<12;i++){const x=-84+i*15;world.box(x,groundH(x,-34)+0.14,-34,13,0.28,26,[C('#7d8f4e'),C('#95854e'),C('#6d7f45')][i%3])}
+for(let z=-18;z>-150;z-=9)world.box(-52,groundH(-52,z)+0.32,z,17,0.5,9.4,C('#a9b06a'));
+world.beam([-43,groundH(-43,-52),-52],[-43,groundH(-43,-52)+9,-52],0.22,C('#e8e2d4'));
+world.beam([-43,groundH(-43,-52)+9,-52],[-38.5,groundH(-43,-52)+8.2,-52],0.55,[0.85,0.42,0.16,1]);
 world.box(-62,groundH(-62,-96)+4,-96,20,8,15,C('#6d5b40'));
 world.pyramid(-62,groundH(-62,-96)+8,-96,21,5,16,C('#54432f'));
 for(let i=0;i<3;i++)world.pyramid(-66+i*9,groundH(-66+i*9,-126),-126,6,3.4,7,C('#7a6a4a'));
@@ -174,7 +177,7 @@ for(let i=0;i<26;i++){const x=-118+rnd(i*4.1)*72,z=-38-rnd(i*6.3)*86;if(Math.abs
  world.box(x,b+h/2,z,w,h,d,burnt?C('#40342b'):[C('#8d7357'),C('#9a7f5f'),C('#7d654c')][i%3],(rnd(i*13)-0.5)*0.5);
  if(!burnt)world.pyramid(x,b+h,z,w*1.08,2.4+rnd(i)*1.6,d*1.08,C('#5d4234'));
  else{glow.flame(x,b+h,z,w*0.62,4.6,d*0.62);
-  for(let k=0;k<4;k++)smoke.ell(x+k*2.2,b+h+4+k*5.5,z-k,2+k*1.3,2.6+k*1.1,2+k*1.3,[0.3,0.28,0.27,0.34-k*0.06],8)}
+  for(let k=0;k<4;k++)smoke.ell(x+k*2.2,b+h+4+k*5.5,z-k,2+k*1.3,2.6+k*1.1,2+k*1.3,[0.34,0.31,0.30,0.10],8)}
  for(let wy=2;wy<h-1;wy+=2.6)if(rnd(i*17+wy)>0.45)glow.box(x+(rnd(i+wy)-0.5)*w*0.6,b+wy,z+d/2+0.07,0.8,1.05,0.1,[1,0.72,0.34,1]);}
 // hedgerows, field boundaries, roads foreground
 for(let i=0;i<90;i++){const x=-190+rnd(i*2.9)*230,z=18-rnd(i*4.7)*250;if(x>8&&z<-55)continue;
@@ -240,7 +243,7 @@ for(const[sx,sz]of[[30,-120],[126,-206],[-44,-160]]){const b=groundH(sx,sz);
 // extra fire/smoke columns across city so war reads at thumbnail
 for(let i=0;i<34;i++){const x=18+rnd(i*5.1)*128,z=-76-rnd(i*7.3)*224;const b=groundH(x,z);
  glow.flame(x,b+4+rnd(i)*8,z,3.6+rnd(i*2)*2.4,6.2,3.6+rnd(i*3)*2.4);
- for(let k=0;k<3;k++)smoke.ell(x+k*2.6,b+13+k*7,z-k*1.2,2.6+k*1.8,3+k*1.5,2.6+k*1.8,[0.3,0.28,0.27,0.32-k*0.07],8)}
+ for(let k=0;k<3;k++)smoke.ell(x+k*2.6,b+13+k*7,z-k*1.2,2.6+k*1.8,3+k*1.5,2.6+k*1.8,[0.34,0.31,0.30,0.10],8)}
 
 
 // ---- ALUTSISTA foreground: big, readable military equipment + war atmosphere ----
@@ -411,7 +414,7 @@ function dynMesh(){const m=new Mesh();m.buf=gl.createBuffer();return m}
 function upload(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);m.n=m.v.length/10}
 const tracers=dynMesh(),flakM=dynMesh(),trailM=dynMesh();
-const P={bank:-0.06,pitch:0,speed:118,alt:412,hdg:24,ammo:412,air:86};
+const P={bank:SHOT?0.38:-0.06,pitch:0,speed:118,alt:412,hdg:24,ammo:412,air:86};
 function glowFlak(x,y,z){flakM.beam([x-1.5,y,z],[x+1.5,y+0.5,z],0.22,[1,0.55,0.2,0.8]);flakM.beam([x,y-1.3,z],[x+0.4,y+1.4,z],0.18,[0.95,0.42,0.14,0.75])}
 function frame(){
  if(!SHOT){T+=1/60;const steer=(mouse.x-640)/640;
@@ -435,12 +438,12 @@ function frame(){
  bal.draw(mul(tr(-135,66+Math.sin(T*0.4)*1.6,-260),ry(0.5)));
  const teth=new Mesh();teth.beam([-135,58,-260],[-120,groundH(-120,-245)+2,-245],0.07,[0.15,0.13,0.11,0.8]);
  teth.build();teth.draw(I);gl.deleteBuffer(teth.buf);
- const ex=14+Math.sin(T*0.55)*3,ey=33+Math.sin(T*0.8)*1.6,ez=-68;
- const eM=mul(tr(ex,ey,ez),mul(rz(0.24+Math.sin(T*0.55)*0.12),ry(-0.16)));
- enemy.m.draw(mul(eM,[1.05,0,0,0,0,1.05,0,0,0,0,1.05,0,0,0,0,1]));
+ const ex=11+Math.sin(T*0.55)*2,ey=30.5+Math.sin(T*0.8)*1.2,ez=-48;
+ const eM=mul(tr(ex,ey,ez),mul(rz(0.34+Math.sin(T*0.55)*0.12),ry(-0.58)));
+ enemy.m.draw(mul(eM,[1.35,0,0,0,0,1.35,0,0,0,0,1.35,0,0,0,0,1]));
  gl.depthMask(false);gl.uniform1f(uFlat,1);
  enemy.prop.draw(mul(eM,mul(tr(0,0,-7.0),rx(Math.PI/2))));
- const pM=mul(tr(bank*4,15.6+Math.sin(T*1.3)*0.35,2),mul(rz(bank),rx(P.pitch)));
+ const pM=mul(tr(bank*4-2.5,15.0+Math.sin(T*1.3)*0.35,2),mul(rz(bank),rx(P.pitch)));
  gl.depthMask(true);gl.uniform1f(uFlat,0);
  player.m.draw(pM);
  gl.depthMask(false);gl.uniform1f(uFlat,1);
@@ -448,7 +451,7 @@ function frame(){
  tracers.v=[];
  const firing=SHOT||mouse.down||keys[' '];
  if(firing){for(const s of[-1,1])for(const gx of[3.4,5.6]){
-   const from=[bank*4+s*gx,15.4,-2.6];
+   const from=[bank*4-2.5+s*gx,14.8,-2.6];
    for(let k=0;k<3;k++){const f=((T*2.2+k/3+(gx>4?0.16:0))%1);
     const a=from.map((v,i)=>v+([ex,ey,ez+4][i]-v)*Math.max(0,f-0.30));
     const b=from.map((v,i)=>v+([ex,ey,ez+4][i]-v)*f);
@@ -460,10 +463,10 @@ function frame(){
  upload(tracers);tracers.draw(I);
  if(firing){const mf=new Mesh();
   for(const s of[-1,1])for(const gx of[3.4,5.6])
-   mf.beam([bank*4+s*gx,15.4,-2.7],[bank*4+s*gx*0.92,15.55,-6.4],0.20,[1,0.88,0.55,0.92]);
+   mf.beam([bank*4-2.5+s*gx,14.8,-2.7],[bank*4-2.5+s*gx*0.96,14.9,-4.6],0.09,[1,0.92,0.74,0.85]);
   mf.build();mf.draw(I);gl.deleteBuffer(mf.buf)}
  flakM.v=[];
- for(let i=0;i<15;i++){const fx=-54+rnd(i*7.3)*126,fy=26+rnd(i*3.9)*22,fz=-95-rnd(i*5.1)*130;
+ for(let i=0;i<10;i++){const fx=-64+rnd(i*7.3)*150,fy=26+rnd(i*3.9)*22,fz=-95-rnd(i*5.1)*130;
   flakM.ell(fx,fy,fz,3.4,2.9,3.4,[0.15,0.14,0.14,0.62],8); glowFlak(fx,fy,fz);
   flakM.ell(fx+1.6,fy+1,fz,1.7,1.5,1.7,[0.2,0.19,0.19,0.45],8)}
  upload(flakM);flakM.draw(I);
@@ -501,17 +504,17 @@ function drawHUD(ex,ey,bank){
   x.fillStyle=ink;x.textAlign='center';x.font='800 30px system-ui,sans-serif';
   x.fillText(val,cx,cy+4);x.font='600 14px system-ui,sans-serif';x.fillStyle=dim;
   x.fillText(unit,cx,cy+26);x.fillText(label,cx,cy+r+30)}
- arc(392,468,86,Math.PI*0.72,Math.PI*1.62,String(Math.round(P.speed)),'km/h','SPEED',0.55);
- arc(888,468,86,-Math.PI*0.62,Math.PI*0.28,String(Math.round(P.alt)),'m','ALTITUDE',0.48);
- const exx=640+ex*7.4,eyy=330-(ey-16)*7;
+ arc(286,540,80,Math.PI*0.72,Math.PI*1.62,String(Math.round(P.speed)),'km/h','SPEED',0.55);
+ arc(994,540,80,-Math.PI*0.62,Math.PI*0.28,String(Math.round(P.alt)),'m','ALTITUDE',0.48);
+ const exx=640+ex*8.6,eyy=330-(ey-16)*7.6;
  x.strokeStyle=ink;x.lineWidth=2.4;
- x.beginPath();x.arc(640,368,17,0,6.283);x.stroke();
- x.beginPath();x.moveTo(640,338);x.lineTo(640,354);x.moveTo(640,382);x.lineTo(640,398);
- x.moveTo(610,368);x.lineTo(626,368);x.moveTo(654,368);x.lineTo(670,368);x.stroke();
+ x.beginPath();x.arc(688,344,16,0,6.283);x.stroke();
+ x.beginPath();x.moveTo(688,316);x.lineTo(688,331);x.moveTo(688,357);x.lineTo(688,372);
+ x.moveTo(660,344);x.lineTo(675,344);x.moveTo(701,344);x.lineTo(716,344);x.stroke();
  x.strokeStyle='#ff6a4d';x.lineWidth=2.6;
- x.strokeRect(exx-34,eyy-24,68,48);
+ x.strokeRect(exx-86,eyy-52,172,104);
  x.fillStyle='#ff8a70';x.font='700 16px system-ui,sans-serif';x.textAlign='center';
- x.fillText('SCOUT · 310 m',exx,eyy+46);
+ x.fillText('SCOUT · 180 m',exx,eyy+74);
  x.textAlign='right';x.fillStyle=ink;x.font='800 26px system-ui,sans-serif';
  x.fillText(String(P.ammo),1246,742);
  x.font='600 14px system-ui,sans-serif';x.fillStyle=dim;x.fillText('AMMO',1246,764);
