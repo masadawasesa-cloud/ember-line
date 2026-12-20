@@ -54,14 +54,62 @@ Mesh.prototype.pyramid=function(cx,cy,cz,sx,sy,sz,col){
  const a=[cx-sx/2,cy,cz-sz/2],b=[cx+sx/2,cy,cz-sz/2],c=[cx+sx/2,cy,cz+sz/2],d=[cx-sx/2,cy,cz+sz/2],t=[cx,cy+sy,cz];
  this.tri(a,b,t,col);this.tri(b,c,t,col);this.tri(c,d,t,col);this.tri(d,a,t,col)};
 Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
- // leaning faceted tongues: deep red base, orange body, small pale core (never yellow balls)
- const fs=Math.sin(cx*12.9+cz*7.7)*0.5+0.5,fs2=Math.sin(cx*3.3-cz*9.1)*0.5+0.5;
- const tongues=[[-0.55,0.45+fs*0.4,0.10],[0,0.75+fs2*0.5,0.24],[0.55,0.5+fs*0.35,0.14],[-0.25,0.6+fs2*0.45,-0.18],[0.3,0.65+fs*0.4,-0.12]].filter((t,i)=>i<3+Math.floor(fs*3));
- for(const[ox,h,lean]of tongues){
-  const x=cx+ox*sx,z=cz+((ox*37)%1)*sz*0.35,w=sx*(0.34-Math.abs(ox)*0.13),d=sz*0.34;
-  this.pyramid(x,cy,z,w,sy*h,d,[0.72,0.20,0.05,0.96]);
-  this.pyramid(x+lean*sx*0.35,cy+sy*h*0.28,z,w*0.62,sy*h*0.68,d*0.62,[0.96,0.42,0.10,0.96]);
-  this.pyramid(x+lean*sx*0.55,cy+sy*h*0.52,z,w*0.30,sy*h*0.42,d*0.30,[1,0.72,0.34,0.95])}};
+ // Layered volumetric fire: irregular faceted lobes (no pasted triangles),
+ // translucent outer heat, orange body, pale core, dark smoke-kissed tips,
+ // ground glow and rising embers so flame sits inside the scene light.
+ const seed=Math.sin(cx*12.9+cz*7.7)*43758.5, fr=n=>{const v=Math.sin(seed+n*127.1)*43758.5453;return v-Math.floor(v)};
+ // warm pool of light at the base, feathered by three nested discs
+ this.disc(cx,cy+0.12,cz,Math.max(sx,sz)*0.95,[0.85,0.30,0.06,0.10],16);
+ this.disc(cx,cy+0.20,cz,Math.max(sx,sz)*0.62,[1,0.48,0.12,0.14],16);
+ this.disc(cx,cy+0.28,cz,Math.max(sx,sz)*0.34,[1,0.72,0.30,0.18],14);
+ const lobe=(ox,oz,w,h,lean,phase)=>{
+  const layers=[
+   [1.00,0.00,[0.55,0.13,0.03,0.52]],
+   [0.78,0.10,[0.82,0.25,0.05,0.72]],
+   [0.54,0.24,[0.98,0.46,0.10,0.88]],
+   [0.30,0.42,[1.00,0.74,0.34,0.92]]];
+  for(const[scale,y0,col]of layers){
+   const lv=7,seg=9;let prev=null;
+   for(let l=0;l<=lv;l++){
+    const f=l/lv;
+    // bulge low, taper and curl at the tip; radius noise breaks the cone
+    const prof=Math.sin(Math.min(1,f*0.92+0.08)*Math.PI*0.72)*(1-f*0.55);
+    const rr=w*scale*Math.max(0.06,prof);
+    const yy=cy+sy*(y0+(h-y0)*f);
+    const sway=Math.sin(phase+f*4.2)*w*0.16*f;
+    const xx=cx+ox+lean*sx*f*f+sway, zz=cz+oz+Math.cos(phase+f*3.1)*w*0.10*f;
+    const pts=[];
+    for(let i=0;i<seg;i++){
+     const a=i/seg*6.283+phase+f*0.9;
+     const jr=rr*(0.72+fr(phase*10+l*17+i*5.3)*0.55);
+     pts.push([xx+Math.cos(a)*jr,yy+(fr(i*3+l)-0.5)*sy*0.035,zz+Math.sin(a)*jr*0.82]);
+    }
+    if(prev){
+     // colour cools and darkens toward the tip, handing over to smoke
+     const tip=f>0.78?(f-0.78)/0.22:0;
+     const cc=[col[0]*(1-tip*0.55),col[1]*(1-tip*0.62),col[2]*(1-tip*0.4),col[3]*(1-f*0.34)];
+     for(let i=0;i<seg;i++){const j=(i+1)%seg;this.quad(prev[i],prev[j],pts[j],pts[i],cc)}
+    }
+    prev=pts;
+   }
+  }
+ };
+ const n=4+Math.floor(fr(1)*3);
+ for(let i=0;i<n;i++){
+  const a=fr(i*3+2)*6.283, rad=(i===0?0:0.24+fr(i*5+3)*0.34);
+  lobe(Math.cos(a)*sx*rad,Math.sin(a)*sz*rad*0.8,
+       sx*(i===0?0.54:0.34+fr(i*7)*0.16),
+       (i===0?0.78:0.44+fr(i*11)*0.34),
+       0.16+fr(i*13)*0.20, fr(i*17)*6.283);
+ }
+ // embers: tiny bright grains carried up-wind (+x, matching smoke lean)
+ for(let i=0;i<14;i++){
+  const f=fr(i*19+4), ex=cx+(fr(i*23)-0.5)*sx*0.8+f*sx*0.55;
+  const ey=cy+sy*(0.25+f*1.05), ez=cz+(fr(i*29)-0.5)*sz*0.8;
+  const r=0.10+fr(i*31)*0.16;
+  this.ell(ex,ey,ez,r,r*1.5,r,[1,0.62+fr(i)*0.3,0.22,0.9-f*0.45],5);
+ }
+};
 Mesh.prototype.ell=function(cx,cy,cz,rx_,ry_,rz_,col,seg){
  seg=seg||10;
  for(let j=0;j<seg;j++){const ph0=j/seg*Math.PI,ph1=(j+1)/seg*Math.PI;
@@ -83,7 +131,7 @@ Mesh.prototype.disc=function(cx,cy,cz,r,col,seg){seg=seg||14;
 Mesh.prototype.col=function(cx,cy,cz,h,r,col){
  // tapered faceted smoke column leaning with wind (+x), alpha fades upward; never bubbles
  const lv=5,seg=7;let prev=null;
- for(let l=0;l<=lv;l++){const f=l/lv,rr=r*0.52*(0.55+f*1.0),y=cy+h*f,ox=cx+f*f*h*0.20,pts=[];
+ for(let l=0;l<=lv;l++){const f=l/lv,rr=r*0.40*(0.5+f*0.9),y=cy+h*f,ox=cx+f*f*h*0.20,pts=[];
   for(let i=0;i<seg;i++){const a=i/seg*6.283+cx*0.13+l*0.35;
    const jr=rr*(0.82+((Math.sin(cx*7+cz*3+l*11+i*5.3)*0.5+0.5)*0.36));
    pts.push([ox+Math.cos(a)*jr,y,cz+Math.sin(a)*jr*0.85])}
@@ -109,8 +157,8 @@ const C=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt
 // world
 const world=new Mesh(),smoke=new Mesh(),glow=new Mesh();
 function groundH(x,z){let h=0;
- const side=Math.max(0,(Math.abs(x)-130)/110);h+=side*side*34;
- const far=Math.max(0,(-z-330)/140);h+=far*far*42;
+ const side=Math.max(0,(Math.abs(x)-130)/110);h+=side*side*7;
+ const far=Math.max(0,(-z-330)/140);h+=far*far*9;
  h+=Math.sin(x*0.021)*Math.cos(z*0.017)*2.2+Math.sin(x*0.11+z*0.07)*0.7;
  if(x>-150&&x<-52)h-=Math.exp(-Math.pow((x+88)/17,2))*3.2;
  return h}
@@ -123,11 +171,12 @@ function groundH(x,z){let h=0;
   if(river)col=C('#33606e');
   else if(city)col=field>0.5?C('#5c4a3a'):C('#66513d');
   else if(cx<-40&&cz>-120)col=field>0.5?C('#5f7247'):C('#71804e');
-  else col=[C('#54663e'),C('#66744a'),C('#7d6f4a'),C('#475c3a'),C('#6f6248'),C('#5d6d47')][Math.floor(field*6)]; if(rnd(cx*1.7+cz*2.3)>0.86)col=C('#4e5f36'); if(cz>-70&&Math.abs(cx%47)<2)col=C('#3f4c2e');
+  else col=[C('#5a6b44'),C('#626f49'),C('#6d6c4c'),C('#55663f'),C('#66644a'),C('#5d6d47')][Math.floor(field*6)]; if(rnd(cx*1.7+cz*2.3)>0.86)col=C('#4e5f36'); if(cz>-70&&Math.abs(cx%47)<2)col=C('#3f4c2e');
   if(cz<-300)col=C('#6a6a58');
   const P=(px,pz)=>[px,groundH(px,pz),pz];
   world.quad(P(x,z),P(x+step,z),P(x+step,z-step),P(x,z-step),col)}
  for(let z=-40;z>-310;z-=10){world.box(2,groundH(2,z)+0.15,z,7,0.3,10.4,C('#4a3d31'));
+  world.box(2,groundH(2,z)+0.34,z,0.55,0.1,4.6,C('#a8946e'));
   world.box(74,groundH(74,z)+0.15,z,6,0.3,10.4,C('#4a3d31'))}
  for(let x=0;x<150;x+=10)world.box(x,groundH(x,-150)+0.15,-150,10.4,0.3,6,C('#4a3d31'));
  for(let z=-30;z>-190;z-=10)world.box(-48,groundH(-48,z)+0.18,z,11,0.35,10.4,C('#8a7a52'));
@@ -141,9 +190,11 @@ for(let gx=16;gx<148;gx+=13)for(let gz=-92;gz>-310;gz-=13){
  let h=(6+rnd(seed*13)*20)*(burnt?0.55:1);
  if(Math.abs(x-80)<10&&Math.abs(z+170)<14)h=34;
  const base=groundH(x,z);
- const col=burnt?C('#3d332c'):[C('#8a6f52'),C('#97795a'),C('#7c6248'),C('#a0815e')][seed%4];
+ const col=burnt?C('#3d332c'):[C('#8a6f52'),C('#97795a'),C('#7c6248'),C('#a0815e'),C('#8f7a68'),C('#77624e'),C('#9c8468')][seed%7];
  world.box(x,base+h/2,z,w,h,d,col,(rnd(seed*17)-0.5)*0.06);
- if(!burnt&&rnd(seed*19)>0.35)world.pyramid(x,base+h,z,w*1.05,2.6+rnd(seed)*2,d*1.05,C('#5d4234'));
+ if(!burnt&&rnd(seed*19)>0.35)world.pyramid(x,base+h,z,w*1.05,2.6+rnd(seed)*2,d*1.05,[C('#5d4234'),C('#6b4a38'),C('#4f3a30')][seed%3]);
+ if(!burnt&&rnd(seed*23)>0.55)world.box(x+w*0.28,base+h+1.1,z-d*0.2,1.1,2.2,1.1,C('#6e5138'));
+ if(burnt&&rnd(seed*29)>0.5)world.box(x-w*0.3,base+h+1.6,z,0.8,3.2,0.8,C('#33291f'));
  if(burnt){glow.flame(x,base+h,z,w*0.72,5.4,d*0.72);
   for(let s=0;s<5;s++)smoke.col(x+s*2.6,(base+h+5+s*6.5)-(2.8+s*1.1),z-s*1.2,(2.8+s*1.1)*2.1,2.4+s*1.25,[0.34,0.31,0.30,0.10])}
  if(!burnt)for(let wy=2.5;wy<h-1;wy+=3)for(let wx=-w/2+1.4;wx<w/2-1;wx+=2.4)
@@ -266,7 +317,7 @@ for(const[sx,sz]of[[30,-120],[126,-206],[-44,-160]]){const b=groundH(sx,sz);
  glow.beam([sx,b+2.6,sz],[sx-26,b+58,sz-34],0.55,[1,0.9,0.68,0.028]);
  glow.beam([sx,b+2.6,sz],[sx-1.2,b+5.2,sz-1.6],0.34,[1,0.92,0.72,0.8])}
 // extra fire/smoke columns across city so war reads at thumbnail
-for(let i=0;i<34;i++){const x=18+rnd(i*5.1)*128,z=-76-rnd(i*7.3)*224;const b=groundH(x,z);
+for(let i=0;i<18;i++){const x=18+rnd(i*5.1)*128,z=-76-rnd(i*7.3)*224;const b=groundH(x,z);
  glow.flame(x,b+4+rnd(i)*8,z,3.6+rnd(i*2)*2.4,6.2,3.6+rnd(i*3)*2.4);
  for(let k=0;k<3;k++)smoke.col(x+k*2.6,(b+13+k*7)-(3+k*1.5),z-k*1.2,(3+k*1.5)*2.1,2.6+k*1.8,[0.34,0.31,0.30,0.10])}
 
@@ -277,10 +328,10 @@ function bigTank(x,z,ryy,burning){
  const L=(lx,ly,lz)=>[x+lx*cs+lz*sn,b+ly,z-lx*sn+lz*cs];
  // tracks + hull + turret + long barrel, faceted boxes via beams/boxes rotated
  world.disc(x,b+0.18,z,6.2,[0.16,0.14,0.12,0.55],12);
- world.box(x,b+1.0,z,5.6,1.8,10.4,burning?C('#33291f'):C('#5d6b4e'),ryy);
- world.box(x,b+2.35,z,4.7,1.5,9.0,burning?C('#3a2f24'):C('#6b7a58'),ryy);
- const tp=L(0,3.8,0.8);world.box(tp[0],tp[1],tp[2],3.5,1.6,4.3,burning?C('#2b2119'):C('#77855f'),ryy);
- const b0=L(0,4.0,-1.2),b1=L(0,4.5,-11.2);world.beam(b0,b1,0.38,C('#33302e'));
+ world.box(x,b+1.25,z,7.0,2.3,13.0,burning?C('#33291f'):C('#71805c'),ryy);
+ world.box(x,b+2.9,z,5.9,1.9,11.2,burning?C('#3a2f24'):C('#7f8f66'),ryy);
+ const tp=L(0,4.7,0.8);world.box(tp[0],tp[1],tp[2],4.4,2.0,5.4,burning?C('#2b2119'):C('#8b9a70'),ryy);
+ const b0=L(0,4.9,-1.2),b1=L(0,5.6,-14.0);world.beam(b0,b1,0.5,C('#33302e'));
  for(const sx of[-2.15,2.15])for(let k=0;k<5;k++){const wp=L(sx,0.8,-3.4+k*1.7);
   world.ell(wp[0],wp[1],wp[2],0.55,0.72,0.72,C('#2e2c28'),8)}
  if(burning){glow.flame(x,b+3.4,z,4.0,6.4,4.0);
@@ -292,13 +343,14 @@ bigTank(58,-132,-0.05,true);bigTank(96,-58,0.18,false);bigTank(-38,-138,0.3,fals
 function bigAA(x,z,aim){const b=groundH(x,z);
  world.disc(x,b+0.35,z,6.4,C('#4c3d2c'),14);
  for(let k=0;k<10;k++){const a=k/10*6.283;world.box(x+Math.cos(a)*5.7,b+0.95,z+Math.sin(a)*5.7,2.7,1.35,1.35,C('#6d5b40'),-a)}
- world.box(x,b+1.35,z,4.4,2.0,4.4,C('#4c5540'));
+ world.box(x,b+1.6,z,5.6,2.5,5.6,C('#5d6b4e'));
  world.box(x,b+2.75,z,2.6,1.1,2.6,C('#57624a'));
- for(const off of[-0.85,0.85]){world.beam([x+off,b+3.1,z],[x+aim+off,b+13.5,z+5],0.46,C('#2f2d2a'));
+ for(const off of[-0.85,0.85]){world.beam([x+off,b+3.4,z],[x+aim+off,b+14.5,z+5],0.62,C('#2f2d2a'));
   glow.beam([x+aim+off,b+12.5,z+5],[x+aim+off-0.7,b+15.4,z+3.4],0.22,[1,0.84,0.5,0.95]);
   // tracer stream from AA into sky
-  glow.beam([x+aim+off,b+12.5,z+5],[x+aim-13+off,b+39,z-24],0.13,[1,0.66,0.32,0.9]);
-  glow.beam([x+aim+off,b+12.5,z+5],[x+aim-9+off,b+34,z-18],0.07,[1,0.88,0.58,0.55])}
+  for(let k=0;k<5;k++){const f=k/5,g=f+0.09;
+   glow.beam([x+aim+off-13*f,b+12.5+26.5*f,z+5-29*f],
+             [x+aim+off-13*g,b+12.5+26.5*g,z+5-29*g],0.14,[1,0.72,0.38,0.95])}}
  for(let k=0;k<6;k++)world.box(x-4.4+k*0.95,b+0.75,z+4.9,0.8,1.5,0.8,C('#8a6f4d'))}
 bigAA(36,-58,-4);bigAA(-44,-92,5);bigAA(88,-128,-6);bigAA(18,-168,3);bigAA(-62,-150,6);
 function artillery(x,z){const b=groundH(x,z);
@@ -315,7 +367,7 @@ artillery(50,-104);artillery(-52,-122);artillery(112,-86);artillery(8,-196);arti
 // trench lines foreground + midground, zigzag with sandbags & barbed wire
 function trench(z0,x0,x1){for(let x=x0;x<x1;x+=6){const z=z0+((Math.floor(x/6)%2)?3.2:-3.2),b=groundH(x,z);
  world.box(x,b+0.28,z,6.4,0.55,3.4,C('#2c2118'),(Math.floor(x/6)%2)?0.5:-0.5);
- world.box(x,b+1.05,z+2.2,6.2,1.35,1.45,C('#8a7550'),(Math.floor(x/6)%2)?0.5:-0.5);
+ world.box(x,b+0.82,z+2.2,6.2,1.0,1.45,C('#77644a'),(Math.floor(x/6)%2)?0.5:-0.5);
  for(let k=0;k<4;k++)world.box(x-2.4+k*1.6,b+1.65,z+2.1,1.35,0.55,0.95,C('#7d6a4a'),(Math.floor(x/6)%2)?0.5:-0.5)}
  for(let x=x0;x<x1;x+=4.5){const b=groundH(x,z0-5.5);
   world.beam([x,b,z0-5.5],[x+0.7,b+1.7,z0-5.5],0.11,C('#2e2a24'));
@@ -346,7 +398,8 @@ for(let i=0;i<14;i++){const x=-58+rnd(i*4.1)*24,z=-34-rnd(i*6.3)*18,b=groundH(x,
 
 
 // ---- low hazy hills only (mountains removed on Denny's word) ----
-function peak(cx,cz,r,h,sd){
+function peak(cx,cz,r,h,sd){return; // cones removed: low terrain undulation only
+
  const seg=11,levels=6,base=groundH(cx,cz)-3;
  const ring=[];
  for(let l=0;l<=levels;l++){
@@ -390,14 +443,15 @@ peak(-175,-460,115,18,17.4);
 peak(-228,-110,66,8,19.3);peak(238,-120,70,8,21.7);
 
 const bal=new Mesh();
-bal.ell(0,0,0,7,5.4,13,[0.62,0.55,0.42,1],12);
-bal.box(0,-6.4,0,2.4,2.2,3.4,C('#4c3d2c'));
+bal.ell(0,0,0,7,5.4,13,[0.66,0.56,0.40,1],14);
+for(let k=-2;k<=2;k++)bal.ell(0,0,k*4.6,7.12,5.5,1.15,k%2?[0.48,0.34,0.24,1]:[0.76,0.64,0.46,1],12);
+bal.box(0,-6.8,0,3.2,2.8,4.4,C('#4c3d2c'));bal.box(0,-5.2,0,3.6,0.5,4.8,C('#6d5b40'));
 bal.beam([-3,-4,4],[0,-5.4,1],0.09,C('#2e2a24'));bal.beam([3,-4,4],[0,-5.4,1],0.09,C('#2e2a24'));
 bal.beam([-3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));bal.beam([3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));
 bal.build();
 const clouds=new Mesh();
-for(let i=0;i<20;i++){const x=-340+rnd(i*9.1)*680,y=88+rnd(i*4.7)*80,z=-150-rnd(i*6.3)*360;
- const warm=i%3===0?[0.98,0.80,0.64,0.26]:[0.90,0.82,0.76,0.24];
+for(let i=0;i<11;i++){const x=-340+rnd(i*9.1)*680,y=96+rnd(i*4.7)*72,z=-190-rnd(i*6.3)*330;
+ const warm=i%3===0?[0.98,0.80,0.64,0.17]:[0.90,0.82,0.76,0.15];
  for(let k=0;k<6;k++)clouds.cloud(x+k*11-27,y+(rnd(i+k)-0.5)*6-Math.abs(k-2.5)*1.4,z+(rnd(i*2+k)-0.5)*12,9+rnd(i+k*3)*9,4.6+rnd(i+k)*2.6,7.5,warm,9)}
 for(let f=0;f<3;f++)for(let i=0;i<5;i++){const x=-150+f*130+(i-2)*13,y=76+f*13-Math.abs(i-2)*2.4,z=-330-f*36;
  clouds.box(x,y,z,9,0.55,2.0,[0.22,0.24,0.26,0.82]);clouds.box(x,y,z+2.6,3.4,0.5,1.3,[0.22,0.24,0.26,0.82]);
@@ -409,16 +463,16 @@ clouds.build();world.build();smoke.build();glow.build();
 // aircraft like the reference: sleek monoplane seen from behind
 function aircraft(body,accent){
  const m=new Mesh();
- const seg=[[-6.4,0.6],[-4.6,1.18],[-2,1.42],[1,1.28],[3.6,0.88],[6,0.46],[7.4,0.22]];
+ const seg=[[-6.4,0.72],[-4.6,1.42],[-2,1.68],[1,1.5],[3.6,1.02],[6,0.54],[7.4,0.26]];
  for(let i=0;i<seg.length-1;i++){const[z0,r0]=seg[i],[z1,r1]=seg[i+1];
   for(let k=0;k<10;k++){const t0=k/10*6.283,t1=(k+1)/10*6.283;
    const P=(z,r,t)=>[Math.cos(t)*r,Math.sin(t)*r*0.92,z];
    m.quad(P(z0,r0,t0),P(z0,r0,t1),P(z1,r1,t1),P(z1,r1,t0),body)}}
- m.ell(0,1.05,-0.6,0.78,0.68,1.85,C('#24333a'),9);
+ m.ell(0,1.25,-0.6,0.92,0.82,2.0,C('#24333a'),9);
  m.ell(0,1.15,0.9,0.5,0.55,0.9,C('#3d2c22'),8);
  for(const s of[-1,1]){
-  const A=[s*0.8,-0.25,-4.7],B=[s*9.9,1.15,-2.5],Cc=[s*9.9,1.15,-0.35],D=[s*0.8,-0.25,-0.25];
-  const dn=p=>[p[0],p[1]-0.52,p[2]];
+  const A=[s*0.8,-0.25,-5.3],B=[s*9.4,1.0,-3.1],Cc=[s*9.4,1.0,0.15],D=[s*0.8,-0.25,0.35];
+  const dn=p=>[p[0],p[1]-0.78,p[2]];
   m.quad(A,B,Cc,D,body);m.quad(dn(D),dn(Cc),dn(B),dn(A),accent);
   m.quad(A,dn(A),dn(B),B,accent);m.quad(B,dn(B),dn(Cc),Cc,accent);m.quad(Cc,dn(Cc),dn(D),D,accent);
   m.disc(s*7.4,0.72,-1.45,1.05,C('#e8e2d4'),14);
@@ -435,7 +489,7 @@ function aircraft(body,accent){
  const prop=new Mesh();prop.disc(0,0,0,3.1,[0.16,0.15,0.14,0.30],20);
  return{m:m.build(),prop:prop.build()}}
 const player=aircraft(C('#7e3b2e'),C('#5d2a20'));
-const enemy=aircraft(C('#a86844'),C('#7a4a34'));
+const enemy=aircraft(C('#c07a4e'),C('#8a5638'));
 function dynMesh(){const m=new Mesh();m.buf=gl.createBuffer();return m}
 function upload(m){gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.v),gl.DYNAMIC_DRAW);m.n=m.v.length/10}
@@ -464,9 +518,9 @@ function frame(){
  bal.draw(mul(tr(-135,66+Math.sin(T*0.4)*1.6,-260),ry(0.5)));
  const teth=new Mesh();teth.beam([-135,58,-260],[-120,groundH(-120,-245)+2,-245],0.07,[0.15,0.13,0.11,0.8]);
  teth.build();teth.draw(I);gl.deleteBuffer(teth.buf);
- const ex=12+Math.sin(T*0.55)*2,ey=31+Math.sin(T*0.8)*1.2,ez=-42;
+ const ex=11+Math.sin(T*0.55)*2,ey=30+Math.sin(T*0.8)*1.2,ez=-38;
  const eM=mul(tr(ex,ey,ez),mul(rz(0.20+Math.sin(T*0.55)*0.10),ry(-0.34)));
- enemy.m.draw(mul(eM,[1.6,0,0,0,0,1.6,0,0,0,0,1.6,0,0,0,0,1]));
+ enemy.m.draw(mul(eM,[1.72,0,0,0,0,1.72,0,0,0,0,1.72,0,0,0,0,1]));
  gl.depthMask(false);gl.uniform1f(uFlat,1);
  enemy.prop.draw(mul(eM,mul(tr(0,0,-7.0),rx(Math.PI/2))));
  const pM=mul(tr(bank*4-2.5,15.0+Math.sin(T*1.3)*0.35,2),mul(rz(bank),rx(P.pitch)));
@@ -509,6 +563,8 @@ function drawHUD(ex,ey,bank){
  const x=hud;x.clearRect(0,0,1280,800);
  x.lineCap='round';x.textAlign='center';
  const ink='rgba(240,244,238,0.92)',dim='rgba(240,244,238,0.55)';
+ x.fillStyle='rgba(18,28,32,0.42)';x.beginPath();x.roundRect(486,12,308,58,10);x.fill();
+ x.beginPath();x.roundRect(24,20,252,58,10);x.fill();
  x.strokeStyle=dim;x.lineWidth=2;x.beginPath();x.moveTo(490,34);x.lineTo(790,34);x.stroke();
  x.fillStyle=ink;x.font='700 19px system-ui,sans-serif';
  for(let d=-40;d<=40;d+=10){const px=640+d*3.4;x.beginPath();x.moveTo(px,28);x.lineTo(px,d%20?36:42);x.stroke();
