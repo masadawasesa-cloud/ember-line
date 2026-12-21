@@ -178,29 +178,29 @@ Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
  // ground glow and rising embers so flame sits inside the scene light.
  const seed=Math.sin(cx*12.9+cz*7.7)*43758.5, fr=n=>{const v=Math.sin(seed+n*127.1)*43758.5453;return v-Math.floor(v)};
  // warm pool of light at the base, feathered by three nested discs
- this.disc(cx,cy+0.12,cz,Math.max(sx,sz)*0.95,[0.85,0.30,0.06,0.10],16);
- this.disc(cx,cy+0.20,cz,Math.max(sx,sz)*0.62,[1,0.48,0.12,0.14],16);
- this.disc(cx,cy+0.28,cz,Math.max(sx,sz)*0.34,[1,0.72,0.30,0.18],14);
+ this.disc(cx,cy+0.12,cz,Math.max(sx,sz)*0.80,[0.55,0.16,0.03,0.05],16);
+ this.disc(cx,cy+0.20,cz,Math.max(sx,sz)*0.48,[0.70,0.24,0.05,0.07],16);
  const lobe=(ox,oz,w,h,lean,phase)=>{
+  // [width, base, colour, height fraction] — bright core stays LOW, tips go dark red
   const layers=[
-   [1.00,0.00,[0.55,0.13,0.03,0.34]],
-   [0.78,0.10,[0.82,0.25,0.05,0.72]],
-   [0.54,0.24,[0.98,0.46,0.10,0.88]],
-   [0.30,0.42,[1.00,0.74,0.34,0.92]]];
-  for(const[scale,y0,col]of layers){
-   const lv=5,seg=7;let prev=null;
+   [1.00,0.00,[0.42,0.07,0.01,0.30],1.00],
+   [0.72,0.06,[0.62,0.15,0.02,0.52],0.86],
+   [0.46,0.12,[0.82,0.30,0.04,0.66],0.62],
+   [0.24,0.16,[0.98,0.52,0.10,0.72],0.38]];
+  for(const[scale,y0,col,hf]of layers){
+   const lv=7,seg=9;let prev=null;
    for(let l=0;l<=lv;l++){
     const f=l/lv;
     // bulge low, taper and curl at the tip; radius noise breaks the cone
-    const prof=Math.sin(Math.min(1,f*0.92+0.08)*Math.PI*0.72)*(1-f*0.55);
+    const prof=Math.pow(Math.sin(Math.min(1,f*0.85+0.10)*Math.PI*0.62),1.1)*(1-f*0.52);
     const rr=w*scale*Math.max(0.06,prof);
-    const yy=cy+sy*(y0+(h-y0)*f);
-    const sway=Math.sin(phase+f*4.2)*w*0.16*f;
+    const yy=cy+sy*(y0+(h*hf-y0)*f);
+    const sway=Math.sin(phase+f*5.1)*w*0.17*f;
     const xx=cx+ox+lean*sx*f*f+sway, zz=cz+oz+Math.cos(phase+f*3.1)*w*0.10*f;
     const pts=[];
     for(let i=0;i<seg;i++){
      const a=i/seg*6.283+phase+f*0.9;
-     const jr=rr*(0.72+fr(phase*10+l*17+i*5.3)*0.55);
+     const jr=rr*(0.78+fr(phase*10+l*17+i*5.3)*0.42);
      pts.push([xx+Math.cos(a)*jr,yy+(fr(i*3+l)-0.5)*sy*0.035,zz+Math.sin(a)*jr*0.82]);
     }
     if(prev){
@@ -213,20 +213,20 @@ Mesh.prototype.flame=function(cx,cy,cz,sx,sy,sz){
    }
   }
  };
- const n=3+Math.floor(fr(1)*2);
+ const n=4+Math.floor(fr(1)*2);
  for(let i=0;i<n;i++){
-  const a=fr(i*3+2)*6.283, rad=(i===0?0:0.24+fr(i*5+3)*0.34);
+  const a=fr(i*3+2)*6.283, rad=(i===0?0:0.14+fr(i*5+3)*0.30);
   lobe(Math.cos(a)*sx*rad,Math.sin(a)*sz*rad*0.8,
-       sx*(i===0?0.42:0.26+fr(i*7)*0.12),
-       (i===0?0.92:0.55+fr(i*11)*0.38),
-       0.16+fr(i*13)*0.20, fr(i*17)*6.283);
+       sx*(i===0?0.44:0.24+fr(i*7)*0.14),
+       (i===0?0.78:0.34+fr(i*11)*0.42),
+       0.30+fr(i*13)*0.30, fr(i*17)*6.283);
  }
  // embers: tiny bright grains carried up-wind (+x, matching smoke lean)
- for(let i=0;i<6;i++){
+ for(let i=0;i<4;i++){
   const f=fr(i*19+4), ex=cx+(fr(i*23)-0.5)*sx*0.8+f*sx*0.55;
   const ey=cy+sy*(0.25+f*1.05), ez=cz+(fr(i*29)-0.5)*sz*0.8;
   const r=0.10+fr(i*31)*0.16;
-  this.ell(ex,ey,ez,r,r*1.5,r,[1,0.62+fr(i)*0.3,0.22,0.9-f*0.45],4);
+  this.ell(ex,ey,ez,r,r*1.5,r,[0.9,0.42+fr(i)*0.2,0.10,0.65-f*0.35],4);
  }
 };
 Mesh.prototype.ell=function(cx,cy,cz,rx_,ry_,rz_,col,seg){
@@ -1089,6 +1089,21 @@ let enemyPos=[42,308,-148],enemyScreen=[760,240],reticleScreen=[688,344],stripSc
 // ---- Phase 3: dogfight AI — attack run, burst, break, rejoin ----
 const E={pos:[2,76,-54],vel:[0,0,26],yaw:3.14,bank:0.2,state:'rejoin',timer:0,hp:100,down:false,spin:0};
 let hitFlash=0,shake=0,hitMark=0,gunKick=0;
+// Fixed wing guns: a stream leaves along the aircraft's nose and flies
+// straight. It cannot bend toward a target, and an aircraft whose nose is
+// not pointing at you cannot shoot you — no firing backwards, ever.
+function enemyYaw(){return SHOT?P.yaw-0.85:E.yaw}
+function enemyForward(){const y=enemyYaw();const vy=SHOT?0:E.vel[1]*0.02;
+ const v=[-Math.sin(y),vy,-Math.cos(y)],l=Math.hypot(...v)||1;return v.map(q=>q/l)}
+function enemyCanFire(){
+ if(E.down)return false;
+ const ep=SHOTMODE==='cover'?[-13,72,-64]:E.pos;
+ const to=[P.pos[0]-ep[0],P.pos[1]-ep[1],P.pos[2]-ep[2]];
+ const d=Math.hypot(...to)||1;if(d<22||d>280)return false;
+ const ef=enemyForward();
+ // player must be inside a ~24 degree cone in FRONT of the scout's nose
+ return (to[0]*ef[0]+to[1]*ef[1]+to[2]*ef[2])/d>0.91;
+}
 const sparks=[];function burstFx(x,y,z,n,col,sp=9){for(let i=0;i<n;i++)sparks.push({p:[x,y,z],v:[(Math.random()-0.5)*sp,(Math.random()-0.3)*sp,(Math.random()-0.5)*sp],l:0.55+Math.random()*0.5,c:col})}
 // ---- audio: WebAudio, starts on first input, M mutes. Gun chatter, enemy
 // crack, hit tick, flak thump, explosion. Never autoplayed. ----
@@ -1120,21 +1135,21 @@ function stepEnemy(dt){
   E.bank=Math.sin(E.spin)*1.1;enemyPos=E.pos.slice();return;
  }
  let wp;
- if(E.state==='rejoin'){ // swing wide, come back ahead of the player
-  wp=[P.pos[0]+f[0]*150+r[0]*60,Math.min(300,Math.max(125,P.pos[1]+14)),P.pos[2]+f[2]*72+r[2]*34];
-  if(E.timer<=0||Math.hypot(E.pos[0]-wp[0],E.pos[2]-wp[2])<26){E.state='attack';E.timer=4.5}
- }else if(E.state==='attack'){ // settle into a firing lane ahead, crossing
-  wp=[P.pos[0]+f[0]*110+r[0]*14,Math.min(290,Math.max(120,P.pos[1]+7)),P.pos[2]+f[2]*44+r[2]*8];
-  if(E.timer<=0){E.state='burst';E.timer=2.1}
- }else if(E.state==='burst'){ // hold the lane and fire; imperfect lead
-  wp=[P.pos[0]+f[0]*95-r[0]*8,Math.min(285,Math.max(118,P.pos[1]+5)),P.pos[2]+f[2]*36-r[2]*5];
-  // hits land only if the player flies straight through the stream
-  if(Math.abs(P.bank)<0.22&&rnd((T*7)|0)>0.86){P.air=Math.max(18,P.air-1.6);
+ if(E.state==='rejoin'){ // swing wide out front, turn back for a head-on pass
+  wp=[P.pos[0]+f[0]*190+r[0]*95,Math.min(300,Math.max(125,P.pos[1]+16)),P.pos[2]+f[2]*190+r[2]*95];
+  if(E.timer<=0||Math.hypot(E.pos[0]-wp[0],E.pos[2]-wp[2])<30){E.state='attack';E.timer=5}
+ }else if(E.state==='attack'){ // dive in from front-side, nose toward the player
+  wp=[P.pos[0]-f[0]*30+r[0]*16,Math.min(290,Math.max(120,P.pos[1]+4)),P.pos[2]-f[2]*30+r[2]*16];
+  if(enemyCanFire()||E.timer<=0){E.state='burst';E.timer=1.6}
+ }else if(E.state==='burst'){ // firing pass: stream flies straight off his nose
+  wp=[P.pos[0]-f[0]*85-r[0]*22,Math.min(285,Math.max(118,P.pos[1]+2)),P.pos[2]-f[2]*85-r[2]*22];
+  // hits only while his nose truly points at us and we fly straight through it
+  if(enemyCanFire()&&Math.abs(P.bank)<0.22&&rnd((T*7)|0)>0.86){P.air=Math.max(18,P.air-1.6);
    if(rnd((T*13)|0)>0.5)P.engine=Math.max(35,P.engine-2.4);else P.wing=Math.max(30,P.wing-2.8);
    hitFlash=0.25;shake=0.35;sndHurt();burstFx(P.pos[0],P.pos[1],P.pos[2],7,[1,0.75,0.4,0.95],7)}
   if(E.timer<=0){E.state='break';E.timer=2.6}
- }else{ // break: hard turn away and climb out of the lane
-  wp=[E.pos[0]-r[0]*54+f[0]*24,Math.min(310,E.pos[1]+18),E.pos[2]-r[2]*54+f[2]*24];
+ }else{ // break: overshoot past us, hard turn away, climb out — guns silent, nose away
+  wp=[P.pos[0]-f[0]*150-r[0]*80,Math.min(310,E.pos[1]+20),P.pos[2]-f[2]*150-r[2]*80];
   if(E.timer<=0){E.state='rejoin';E.timer=5}
  }
  const dx=wp[0]-E.pos[0],dy=wp[1]-E.pos[1],dz=wp[2]-E.pos[2];
@@ -1154,7 +1169,7 @@ function stepEnemy(dt){
   P.ammo=Math.max(0,P.ammo-dt*26);
   const tx=E.pos[0]-P.pos[0],ty=E.pos[1]-P.pos[1],tz=E.pos[2]-P.pos[2];
   const td=Math.hypot(tx,ty,tz)||1;
-  const dot=(tx*f[0]+tz*f[2])/td;
+  const dot=(tx*f[0]+ty*Math.sin(P.pitch)+tz*f[2])/td;
   if(dot>0.978&&td<260){E.hp-=dt*38;hitMark=0.18;sndHit();
    burstFx(E.pos[0],E.pos[1],E.pos[2],5,[1,0.8,0.45,0.95],8);
    if(E.hp<=0&&!E.down){E.down=true;E.timer=0;sndBoom();shake=Math.max(shake,0.5);
@@ -1347,32 +1362,39 @@ function frame(ts){
  tracers.v=[];
  // fire only once airborne; on the ground the mouse is throttle
  const firing=(P.phase==='flight'||P.phase==='climb')&&(SHOTMODE==='cover'||mouse.down||touch.fire||keys[' ']);
- const enemyFiring=P.phase==='flight'&&(SHOTMODE==='cover'||E.state==='burst')&&!E.down;
+ // Enemy fires ONLY in a burst pass with his nose on us. On the cover he is
+ // ahead of us flying away — he physically cannot shoot backwards, so silent.
+ const enemyFiring=P.phase==='flight'&&!E.down&&(SHOT?false:E.state==='burst')&&enemyCanFire();
  if(firing){
-  // four wing guns; each stream starts at its own muzzle and converges
-  // on the scout — long thin segments with gaps, like reference no.10
-  const target=[ex,ey,ez]; // converge on the scout
+  // Four wing guns converge at a fixed point 190 m ahead of OUR nose.
+  // Segments are fixed-length and fly straight — they do not track the scout.
+  const conv=[P.pos[0]+f[0]*190,P.pos[1]+Math.sin(P.pitch)*190,P.pos[2]+f[2]*190];
   for(const s of[-1,1])for(const gx of[1.9,3.1]){
    const from=gunPos(s,gx);
-   for(let k=0;k<4;k++){
-    const ph=((T*2.6+k/4+(gx>4?0.13:0)+(s>0?0.06:0))%1);
-    const a=from.map((v,i)=>v+(target[i]-v)*Math.max(0,ph-0.085));
-    const b=from.map((v,i)=>v+(target[i]-v)*ph);
-    tracers.beam(a,b,0.022,[1,0.90,0.66,0.95]);
+   const dir=conv.map((v,i)=>v-from[i]),dl=Math.hypot(...dir)||1,du=dir.map(v=>v/dl);
+   for(let k=0;k<6;k++){
+    const dist=((T*260+k*31+(s>0?9:0)+(gx>2.5?15:0))%186);
+    const a=from.map((v,i)=>v+du[i]*dist),b=from.map((v,i)=>v+du[i]*(dist+9));
+    tracers.beam(a,b,0.030,[0.95,0.62,0.22,0.95]);
    }
   }
  }
  if(enemyFiring){
   sndFoe();
-  // scout answering from BOTH wings: orange streams converging near us,
-  // offset wide when we bank hard — dodging visibly works
-  const miss=Math.abs(bank)*16;
-  for(const s of[-1,1])for(let k=0;k<5;k++){const ph=((T*2.1+k*0.2+(s>0?0.1:0))%1);
-   const from=[ex+s*2.6,ey-0.2,ez+2];
-   const to=[P.pos[0]+r[0]*(s*3+miss),P.pos[1]-2.5+miss*0.3,P.pos[2]-f[2]*8];
-   const a=from.map((v,i)=>v+(to[i]-v)*Math.max(0,ph-0.075));
-   const b=from.map((v,i)=>v+(to[i]-v)*ph);
-   tracers.beam(a,b,0.028,[1,0.46,0.20,0.92])}
+  // Scout's stream: straight off HIS nose with slight fixed dispersion.
+  // Banking moves us out of that fixed line — the stream does not follow.
+  const ef=enemyForward(),ey=enemyYaw(),er=[Math.cos(ey),0,-Math.sin(ey)];
+  for(const s of[-1,1])for(const gx of[1.9,3.1]){
+   const from=[ex+er[0]*s*gx+ef[0]*3.2,ey-0.15,ez+er[2]*s*gx+ef[2]*3.2];
+   const dir=[ef[0]+er[0]*s*0.012,ef[1]-0.004,ef[2]+er[2]*s*0.012];
+   const dl=Math.hypot(...dir)||1,du=dir.map(v=>v/dl);
+   for(let k=0;k<5;k++){
+    const dist=((T*240+k*34+(s>0?8:0))%170);
+    const a=from.map((v,i)=>v+du[i]*dist),b=from.map((v,i)=>v+du[i]*(dist+5));
+    tracers.beam(a,b,0.028,[0.92,0.30,0.10,0.92]);
+   }
+   tracers.beam(from,from.map((v,i)=>v+du[i]*1.1),0.04,[0.85,0.40,0.12,0.70]);
+  }
  }
  if(firing){sndGun();gunKick=0.5}
  // ground fire: AA bursts from each muzzle, thin pale segments with gaps
@@ -1390,25 +1412,25 @@ function frame(ts){
   const dir=[aim[0]-g[0],aim[1]-g[1],aim[2]-g[2]];
   for(let k=0;k<8;k++){
    const ph=((T*1.35+k/8+i*0.11)%1)*0.97;
-   const seg=0.030;
+   const seg=0.016;
    const a=[g[0]+dir[0]*ph,g[1]+dir[1]*ph,g[2]+dir[2]*ph];
    const b=[g[0]+dir[0]*(ph+seg),g[1]+dir[1]*(ph+seg),g[2]+dir[2]*(ph+seg)];
-   tracers.beam(a,b,0.045,[1,0.86,0.58,0.85]);
+   tracers.beam(a,b,0.020,[0.62,0.42,0.20,0.50]);
   }
   if(cyc<0.10){const dl=Math.hypot(...dir);
-   tracers.beam([g[0],g[1],g[2]],[g[0]+dir[0]/dl*4,g[1]+dir[1]/dl*4,g[2]+dir[2]/dl*4],0.16,[1,0.90,0.70,0.9]);}
+   tracers.beam([g[0],g[1],g[2]],[g[0]+dir[0]/dl*2.2,g[1]+dir[1]/dl*2.2,g[2]+dir[2]/dl*2.2],0.09,[1,0.78,0.48,0.65]);}
  });
  ART_POS.forEach((g,i)=>{
   const ph=(T*0.14+i*0.23)%1;
   const arc=f=>[g[0]-34*f,g[1]+30*f-27*f*f,g[2]-48*f];
-  tracers.beam(arc(ph),arc(Math.min(1,ph+0.018)),0.09,[0.92,0.82,0.66,0.55]);
+  tracers.beam(arc(ph),arc(Math.min(1,ph+0.018)),0.045,[0.60,0.50,0.36,0.45]);
   if(ph<0.03)tracers.beam([g[0],g[1],g[2]],[g[0]-2.4,g[1]+2.0,g[2]-3.2],0.30,[1,0.88,0.66,0.8]);
  });
  upload(tracers);gl.depthMask(false);gl.uniform1f(uFlat,4);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);tracers.draw(I);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.uniform1f(uFlat,0);
  if(firing){const mf=new Mesh();
   for(const s of[-1,1])for(const gx of[1.9,3.1]){
    const from=gunPos(s,gx);
-   mf.beam(from,[from[0]+f[0]*2.1,from[1]+0.08,from[2]+f[2]*2.1],0.10,[1,0.92,0.74,0.9]);
+   mf.beam(from,[from[0]+f[0]*1.05,from[1]+0.04,from[2]+f[2]*1.05],0.038,[0.85,0.42,0.13,0.68]);
   }
   mf.build();gl.depthMask(false);gl.uniform1f(uFlat,4);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);mf.draw(I);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);gl.uniform1f(uFlat,0);gl.deleteBuffer(mf.buf)}
  flakM.v=[];
@@ -1432,8 +1454,8 @@ function frame(ts){
     0.40+k*0.16,0.32+k*0.13,0.55+k*0.22,[0.2,0.19,0.18,Math.max(0.04,0.15-k*0.013)],8)}
  }
  if(airborne&&!E.down){const dmg=SHOT?0.35:Math.max(0,1-E.hp/100);
-  const n=SHOT?22:Math.round(dmg*26)+(E.down?14:0);
-  for(let k=0;k<n;k++){const f=k/Math.max(1,n-1);trailM.ell(ex+0.8+k*0.55,ey+0.5+k*0.34,ez+4.5+k*1.25,0.45+f*1.15,0.34+f*0.8,0.7+f*1.5,[0.32,0.30,0.28,0.13*(1-f*0.7)],8)}
+  const n=SHOT?14:Math.round(dmg*26)+(E.down?14:0);
+  const ef2=enemyForward();for(let k=0;k<n;k++){const f=k/Math.max(1,n-1),bk=4.5+k*1.35;trailM.ell(ex-ef2[0]*bk,ey+0.5+k*0.34,ez-ef2[2]*bk,0.45+f*1.15,0.34+f*0.8,0.7+f*1.5,[0.32,0.30,0.28,0.13*(1-f*0.7)],8)}
   if(E.down||(!SHOT&&E.hp<45))trailM.flame(ex,ey-1,ez,3.2,5.5,3.2)}
  upload(trailM);gl.depthMask(false);gl.uniform1f(uFlat,3);trailM.draw(I);
  smoke.draw(tr(T*0.035,Math.sin(T*0.18)*0.18,0));
@@ -1459,7 +1481,7 @@ function drawHUD(ex,ey,bank){
   :P.phase==='approach'?['FINAL APPROACH','gear down · W go-around']
   :P.phase==='landed'?['TOUCHDOWN · '+P.landing,'brake with S']
   :P.phase==='crashed'||P.phase==='debrief'?['DEBRIEF','press R to fly again']
-  :['DOWN THE SCOUT',E.state==='burst'?'he is firing · bank hard':'then bring her home'];
+  :['DOWN THE SCOUT',(E.state==='burst'&&enemyCanFire())?'he is firing · bank hard':'then bring her home'];
  // One compact active objective; no task checklist.
  const objW=Math.min(306,Math.max(116,SW*0.27));card(edge,16,objW,58,10);
  const objTitle=compactTouch?(P.phase==='takeoff'?'TAKE OFF':P.phase==='climb'?'CLIMB OUT':P.phase==='return'?'RETURN':P.phase==='approach'?'APPROACH':P.phase==='landed'?'TOUCHDOWN':P.phase==='debrief'||P.phase==='crashed'?'DEBRIEF':'SCOUT FIGHT'):obj[0];
