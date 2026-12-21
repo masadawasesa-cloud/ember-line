@@ -400,6 +400,38 @@ export function sortieContractProblems(): string[] {
   return problems;
 }
 
+export interface AudioCue {
+  moment: string;
+  sound: string;
+  tells: string;
+}
+
+export const AUDIO_CUES: AudioCue[] = [
+  { moment: 'our guns fire', sound: 'a short chatter', tells: 'the burst is leaving' },
+  { moment: 'enemy guns fire', sound: 'a sharper crack', tells: 'his nose is on us' },
+  { moment: 'a round passes close', sound: 'a near-miss crack', tells: 'bank now' },
+  { moment: 'our rounds land', sound: 'a tick on the reticle', tells: 'keep him centred' },
+  { moment: 'we are hit', sound: 'a dull thump', tells: 'the airframe paid' },
+  { moment: 'flak bursts near', sound: 'a soft concussion', tells: 'the ground is firing' },
+  { moment: 'the scout falls', sound: 'a distant explosion', tells: 'the duel is won' },
+  { moment: 'touchdown', sound: 'wheels on grass', tells: 'she is home' },
+  { moment: 'the engine idles', sound: 'a low putter', tells: 'the sortie is over' },
+  { moment: 'the wind rises', sound: 'air over the wings', tells: 'speed is building' },
+];
+
+export interface JudgeFrame {
+  order: number;
+  shows: string;
+  criterion: string;
+}
+
+export const JUDGE_FRAMES: JudgeFrame[] = [
+  { order: 1, shows: 'duel over the burning city', criterion: 'a complete flight game' },
+  { order: 2, shows: 'takeoff roll on the grass strip', criterion: 'the loop starts on the ground' },
+  { order: 3, shows: 'final approach with damage', criterion: 'the return is a decision' },
+  { order: 4, shows: 'debrief over the parked aircraft', criterion: 'the sortie closes in numbers' },
+];
+
 const contractProblems = sortieContractProblems();
 if (contractProblems.length > 0) {
   console.error(`EMBER LINE sortie contract: ${contractProblems.join('; ')}`);
