@@ -96,7 +96,7 @@ void main(){vec4 w=m*vec4(p,1.0);vec4 e=v*w;gl_Position=e;vc=c;vn=normalize(mat3
 const FS=`precision mediump float;varying vec4 vc;varying vec3 vn;varying float vz;uniform float fogOn;uniform float flat_;
 void main(){vec3 L=normalize(vec3(-0.72,0.38,0.30));float d=max(dot(normalize(vn),L),0.0);
 vec3 col=flat_>1.5?mix(vec3(0.94,0.58,0.34),vec3(0.20,0.38,0.42),smoothstep(150.0,720.0,gl_FragCoord.y)):flat_>0.5?vc.rgb:vc.rgb*(vec3(0.34,0.44,0.46)+vec3(1.00,0.76,0.50)*d)+vec3(1.0,0.48,0.20)*pow(d,3.0)*0.12;
-float f=fogOn*smoothstep(100.0,450.0,vz);vec3 haze=mix(vec3(0.76,0.59,0.47),vec3(0.54,0.66,0.66),smoothstep(250.0,710.0,gl_FragCoord.y));col=mix(col,haze,f*0.76);
+float f=fogOn*smoothstep(80.0,390.0,vz);vec3 haze=mix(vec3(0.76,0.59,0.47),vec3(0.54,0.66,0.66),smoothstep(250.0,710.0,gl_FragCoord.y));col=mix(col,haze,f*0.76);
 gl_FragColor=vec4(col,vc.a);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
@@ -239,7 +239,7 @@ const AA_POS=[],ART_POS=[]; // dynamic ground fire origins/directions
 function groundH(x,z){let h=0;
  const side=Math.min(1,Math.max(0,(Math.abs(x)-500)/400));h+=side*side*26;
  const far=Math.min(1,Math.max(0,(-z-700)/400));h+=far*far*30;
- h+=Math.sin(x*0.021)*Math.cos(z*0.017)*2.2+Math.sin(x*0.11+z*0.07)*0.7;
+ h+=Math.sin(x*0.013)*Math.cos(z*0.011)*1.7+Math.sin(x*0.035+z*0.021)*0.35;
  if(x>-150&&x<-52)h-=Math.exp(-Math.pow((x+88)/17,2))*3.2;
  return h}
 const mixColor=(a,b,t)=>{t=Math.max(0,Math.min(1,t));return a.map((v,i)=>v+(b[i]-v)*t)};
@@ -287,15 +287,15 @@ for(let z=174;z>-455;z-=38){
            rnd(z*0.31)>0.45?[0.78,0.68,0.49,0.34]:[0.58,0.72,0.70,0.30]);
 }
 let seed=1;
-const wallPalette=[C('#8b7055'),C('#a0805e'),C('#78624d'),C('#94806a'),C('#6e5c4b')];
-const roofPalette=[C('#594234'),C('#6c4d38'),C('#4a3a31'),C('#74543c')];
+const wallPalette=[C('#7d6752'),C('#8d7660'),C('#6d5947'),C('#86745f'),C('#62503f'),C('#756552')];
+const roofPalette=[C('#44352e'),C('#4e3b32'),C('#3a302b'),C('#554036'),C('#463a34')];
 for(let gx=16;gx<148;gx+=6.4)for(let gz=-92;gz>-310;gz-=15){
- seed++;if(rnd(seed*3.1)<0.18)continue;
+ seed++;if(gx%44<8||Math.abs(((gz+92)%52))<7)continue;if(rnd(seed*3.1)<0.44)continue;
  const x=gx+(rnd(seed)-0.5)*0.7,z=gz+(rnd(seed*2)-0.5)*2;
  if(Math.abs(x-52)<12&&Math.abs(z+205)<19)continue; // keep the church landmark legible
  const w=5+rnd(seed*5)*2,d=9+rnd(seed*7)*5;
  const burnt=rnd(seed*11)<0.29,style=Math.floor(rnd(seed*23)*4);
- const h=(9+rnd(seed*13)*3.5)*(burnt?0.55:1),base=groundH(x,z),yaw=(rnd(seed*17)-0.5)*0.08;
+ const h=(8+Math.pow(rnd(seed*13),1.6)*9)*(burnt?0.55:1),base=groundH(x,z),yaw=(rnd(seed*17)-0.5)*0.08;
  const col=burnt?C('#3b3029'):wallPalette[Math.floor(rnd(seed*19)*wallPalette.length)];
  world.box(x,base+h/2,z,w,h,d,col,yaw);
  if(!burnt){
@@ -323,13 +323,16 @@ for(let gx=16;gx<148;gx+=6.4)for(let gz=-92;gz>-310;gz-=15){
  }
 }
 // Distant city blocks: same 5-7m terraced ruler, density not giant houses.
-for(let gx=160;gx<540;gx+=13)for(let gz=-84;gz>-680;gz-=16){seed++;
- if(rnd(seed*3)<0.42)continue;const x=gx+(rnd(seed)-0.5)*2,z=gz+(rnd(seed*2)-0.5)*3;
- const h=9+rnd(seed*5)*3.5,b=groundH(x,z),burnt=rnd(seed*7)<0.25;
- world.box(x,b+h/2,z,6,h,11,burnt?C('#3b3029'):wallPalette[Math.floor(rnd(seed*9)*wallPalette.length)]);
- gableRoof(x,b+h,z,6.4,2.4,11.4,roofPalette[seed%4],roofPalette[(seed+1)%4],roofPalette[seed%4]);
- if(rnd(seed*11)<0.16){glow.flame(x,b+h+2,z,3.5,5,5);
-  for(let k=0;k<3;k++)smoke.col(x+k*3,(b+h+8+k*9)-(3+k*1.6),z-k*2,(3+k*1.6)*2.1,3+k*1.7,[0.3,0.28,0.27,0.09])}}
+for(let gx=156;gx<560;gx+=7)for(let gz=-80;gz>-680;gz-=13){seed++;
+ if(gx%49<8||Math.abs(((gz+80)%65))<7)continue; // real street gaps break the carpet
+ if(rnd(seed*3)<0.60)continue;const x=gx+(rnd(seed)-0.5)*1.4,z=gz+(rnd(seed*2)-0.5)*2;
+ const warehouse=rnd(seed*23)>0.965,w=warehouse?24+rnd(seed*5)*14:5+rnd(seed*5)*2.4,d=warehouse?13+rnd(seed*7)*8:8+rnd(seed*7)*6;
+ const h=warehouse?8+rnd(seed*13)*4:7.5+Math.pow(rnd(seed*5),1.7)*11,b=groundH(x,z),burnt=rnd(seed*7)<0.27;
+ world.box(x,b+h/2,z,w,h,d,burnt?C('#382d25'):wallPalette[Math.floor(rnd(seed*9)*wallPalette.length)],(rnd(seed*17)-0.5)*0.05);
+ if(!burnt)gableRoof(x,b+h,z,w*1.05,1.8+rnd(seed*3)*2.6,d*1.05,roofPalette[seed%4],roofPalette[(seed+1)%4],roofPalette[seed%4]);
+ else if(rnd(seed*19)>0.45)world.beam([x-w*0.4,b+h,z-d*0.35],[x+w*0.25,b+h+1.8,z+d*0.3],0.22,C('#2d241d'));
+ if(rnd(seed*11)<0.13){glow.flame(x,b+h+1,z,3.5,5.5,5);
+  for(let k=0;k<3;k++)smoke.col(x+k*3,(b+h+7+k*9)-(3+k*1.6),z-k*2,(3+k*1.6)*2.1,3+k*1.7,[0.3,0.28,0.27,0.16])}}
 // Main town landmark: a damaged stone parish church with nave, bell tower and broken spire.
 {const x=52,z=-205,b=groundH(x,z);
  world.box(x,b+4.8,z,18,9.6,27,C('#76604a'));
@@ -464,7 +467,7 @@ airSock.build();
 // Distant settlement: smaller, cooler silhouettes whose contrast recedes into the morning haze.
 for(let i=0;i<70;i++){
  const x=-230+rnd(i*3.3)*210,z=-330-rnd(i*5.7)*90;if(x>-40&&x<30)continue;
- const h=6+rnd(i*7)*18,w=6+rnd(i)*7,d=6+rnd(i*2)*7,b=groundH(x,z);
+ const h=5+rnd(i*7)*8,w=5+rnd(i)*4,d=6+rnd(i*2)*5,b=groundH(x,z);
  const col=[C('#74796e'),C('#7b7a70'),C('#6c746e'),C('#817c70')][i%4];
  world.box(x,b+h/2,z,w,h,d,col);
  if(i%3===0)world.pyramid(x,b+h,z,w*1.06,2.0+rnd(i)*1.4,d*1.06,C('#66675f'));
@@ -641,8 +644,8 @@ function bigTank(x,z,ryy,burning){
  // Low dust plume trails the slow tracked column, not a jet exhaust.
  for(let k=0;k<3;k++)smoke.col(x+(rnd(x+k)-0.5)*3,(b+0.8)-(1.1+k*0.5),z+8+k*4,(1.1+k*0.5)*2.1,2.0+k*1.4,[0.58,0.52,0.43,0.11-k*0.02]);
 }
-bigTank(-17,-47,0.10,false);bigTank(-20,-67,-0.06,false);bigTank(-15,-88,0.14,true);
-bigTank(64,-84,-0.12,false);bigTank(70,-108,0.08,false);
+// oversized landships retired: trueTank columns below carry the armour
+
 function bigAA(x,z,aim){const b=groundH(x,z);
  world.disc(x,b+0.35,z,6.4,C('#4c3d2c'),14);
  for(let k=0;k<10;k++){const a=k/10*6.283;world.box(x+Math.cos(a)*5.7,b+0.95,z+Math.sin(a)*5.7,2.7,1.35,1.35,C('#6d5b40'),-a)}
@@ -651,14 +654,14 @@ function bigAA(x,z,aim){const b=groundH(x,z);
  for(const off of[-0.85,0.85]){world.beam([x+off,b+3.4,z],[x+aim+off,b+14.5,z+5],0.62,C('#2f2d2a'));
   AA_POS.push([x+aim+off,b+14.5,z+5,aim*0.035,0.86,-0.50])}
  for(let k=0;k<6;k++)world.box(x-4.4+k*0.95,b+0.75,z+4.9,0.8,1.5,0.8,C('#8a6f4d'))}
-bigAA(36,-58,-4);bigAA(-66,-92,5);bigAA(88,-128,-6);bigAA(18,-168,3);bigAA(-62,-150,6);
+// oversized AA retired: trueAA batteries below carry ground fire
 function artillery(x,z){const b=groundH(x,z);
  world.disc(x,b+0.3,z,5.6,C('#4c3d2c'),12);
  world.box(x,b+1.1,z,3.2,1.7,5.2,C('#4c5540'),0.35);
  world.beam([x,b+2.0,z],[x-4.5,b+8.8,z-7.5],0.42,C('#33302e'));
  for(let k=0;k<7;k++)world.box(x+3.6,b+0.7+(k>3?1.25:0),z-2.4+(k%4)*1.15,0.95,1.25,0.95,C('#7a6238'));
  ART_POS.push([x-4.5,b+8.8,z-7.5])}
-artillery(50,-104);artillery(-70,-122);artillery(112,-86);artillery(8,-196);artillery(-80,-84);
+// oversized artillery retired: trueArtillery below
 // trench lines foreground + midground, zigzag with sandbags & barbed wire
 function trenchCurve(z0,x0,x1,phase,x){
  const t=(x-x0)/Math.max(1,x1-x0);
@@ -729,6 +732,107 @@ for(let i=0;i<14;i++){const x=-80+rnd(i*4.1)*18,z=-34-rnd(i*6.3)*18,b=groundH(x,
  world.box(x,b+0.8,z,1.7,1.6,1.7,C('#7a6238'),rnd(i)*1.2)}
 
 
+
+// ---- visual pass: true-scale readable armour + guns in the duel ground ----
+// Tank = 8.0 x 4.1 x 2.6 m (Mark V ruler); AA barrel ~4.6 m. Readable because
+// the duel now flies at 120-170 m over them, not because they are enlarged.
+function trueTank(x,z,yaw,burning){
+ const b=groundH(x,z),cs=Math.cos(yaw),sn=Math.sin(yaw);
+ const L=(lx,ly,lz)=>[x+lx*cs+lz*sn,b+ly,z-lx*sn+lz*cs];
+ const hull=burning?C('#3a3027'):C('#87936b'),dark=C('#2e2c26');
+ world.disc(x,b+0.14,z,4.6,[0.15,0.13,0.11,0.5],12);
+ for(const side of[-1,1]){
+  const a=L(side*1.85,0.35,-4.0),q=L(side*1.85,2.15,-2.8),r=L(side*1.85,2.15,2.8),d=L(side*1.85,0.35,4.0);
+  world.quad(a,q,r,d,burning?C('#40362c'):C('#525f43'));
+  world.beam(a,q,0.22,dark);world.beam(q,r,0.22,dark);world.beam(r,d,0.22,dark);
+  for(let k=0;k<6;k++){const p=L(side*2.05,0.62,-3.0+k*1.2);world.ell(p[0],p[1],p[2],0.34,0.42,0.48,dark,8)}
+  const sp=L(side*1.55,1.55,0);world.box(sp[0],sp[1],sp[2],0.9,0.85,2.0,hull,yaw);
+  world.beam(L(side*1.95,1.6,-0.2),L(side*2.9,1.6,-0.45),0.11,dark);
+ }
+ world.box(x,b+1.35,z,3.0,1.5,5.2,hull,yaw);
+ world.box(x,b+2.25,z-0.1,2.2,0.45,3.2,burning?C('#44362b'):C('#7c8a62'),yaw);
+ world.box(x,b+2.55,z-0.3,0.9,0.3,0.95,hull,yaw);
+ if(burning){glow.flame(x,b+2.2,z,2.4,4.2,2.8);
+  for(let k=0;k<4;k++)smoke.col(x+k*1.8,(b+5+k*4.5)-(2.2+k),z-k,(2.2+k)*2.1,2.0+k*1.2,[0.2,0.19,0.19,0.3-k*0.05])}
+ for(let k=0;k<2;k++)smoke.col(x+(rnd(x+k)-0.5)*2,(b+0.6)-(1.0+k*0.5),z+4.5+k*3,(1.0+k*0.5)*2.1,1.7+k*1.1,[0.58,0.52,0.43,0.12-k*0.02]);
+}
+function trueAA(x,z,aim){
+ const b=groundH(x,z);
+ world.disc(x,b+0.22,z,4.0,C('#4c3d2c'),14);
+ for(let k=0;k<10;k++){const a=k/10*6.283;world.box(x+Math.cos(a)*3.5,b+0.62,z+Math.sin(a)*3.5,1.7,0.85,0.85,C('#77644a'),-a)}
+ world.box(x,b+0.75,z,2.4,1.1,2.4,C('#5d6b4e'));
+ world.box(x,b+1.45,z,1.3,0.55,1.3,C('#4c5540'));
+ for(const off of[-0.42,0.42]){
+  world.beam([x+off,b+1.7,z],[x+aim*0.28+off,b+5.6,z+1.6],0.20,C('#2b2926'));
+  AA_POS.push([x+aim*0.28+off,b+5.6,z+1.6,aim*0.02,0.9,-0.35]);
+ }
+ for(let k=0;k<6;k++)world.box(x-2.8+k*0.62,b+0.5,z+3.1,0.55,1.0,0.55,C('#8a6f4d'));
+}
+function trueArtillery(x,z){
+ const b=groundH(x,z);
+ world.disc(x,b+0.2,z,3.6,C('#4c3d2c'),12);
+ world.box(x,b+0.8,z,1.9,1.1,3.4,C('#4c5540'),0.3);
+ for(const side of[-1,1])world.ell(x+side*1.25,b+0.75,z+0.4,0.28,0.75,0.75,C('#332e28'),9);
+ world.beam([x,b+1.35,z-0.4],[x-2.2,b+4.4,z-3.6],0.24,C('#2f2d2a'));
+ for(let k=0;k<6;k++)world.box(x+2.4,b+0.45+(k>2?0.85:0),z-1.4+(k%3)*0.85,0.7,0.85,0.7,C('#7a6238'));
+ ART_POS.push([x-2.2,b+4.4,z-3.6]);
+}
+// columns on the roads below the duel + guns among the trenches/city edge
+trueTank(74,-72,-0.05,false);trueTank(76,-88,0.04,false);trueTank(73,-104,-0.03,true);trueTank(77,-122,0.06,false);
+trueTank(2,-66,0.03,false);trueTank(-1,-84,-0.04,false);trueTank(3,-102,0.02,true);
+trueTank(-24,-58,0.12,false);trueTank(-21,-76,0.05,false);
+trueAA(24,-82,-5);trueAA(58,-118,4);trueAA(-8,-132,-4);trueAA(96,-76,-6);trueAA(-46,-104,5);trueAA(38,-168,3);
+trueTank(-8,-158,0.02,false);trueTank(-4,-176,-0.03,false);trueTank(-9,-194,0.04,true);trueTank(7,-166,-0.05,false);trueTank(10,-184,0.03,false);trueTank(-14,-64,0.08,false);trueTank(-11,-82,-0.03,false);trueTank(-15,-100,0.05,true);trueTank(12,-76,-0.06,false);trueTank(15,-94,0.03,false);
+trueAA(-24,-166,5);trueAA(20,-180,-4);trueAA(-2,-202,3);trueAA(34,-156,-5);
+trueArtillery(14,-108);trueArtillery(-34,-146);trueArtillery(84,-152);trueArtillery(-58,-66);
+// ground parcels, hedges, craters, copses filling the empty foreground/midground
+for(let i=0;i<34;i++){
+ const x=-190+rnd(i*3.9)*330,z=30-rnd(i*6.7)*330;
+ if(x>-58&&x<-22&&z>-180)continue; if(x>10&&z<-55)continue; if(Math.abs(x+88)<12)continue;
+ const w=18+rnd(i*5)*30,d=14+rnd(i*7)*24,b=groundH(x,z);
+ world.box(x,b+0.12,z,w,0.24,d,[C('#5f6d43'),C('#6d7248'),C('#77683f'),C('#55663f'),C('#6a5f42')][i%5],(rnd(i*11)-0.5)*0.24);
+ for(let j=0;j<5;j++){const hx=x-w/2+j*(w/4),hz=z-d/2+(rnd(i+j)-0.5)*2;
+  world.ell(hx,groundH(hx,hz)+0.75,hz,2.6+rnd(i+j*3)*1.4,0.85,1.35,[C('#425636'),C('#4e6039'),C('#5a6a40')][(i+j)%3],7)}
+}
+for(let i=0;i<90;i++){
+ const x=-170+rnd(i*4.7)*300,z=24-rnd(i*5.9)*320;
+ if(x>-58&&x<-22&&z>-180)continue; if(x>12&&z<-55)continue;
+ world.disc(x,groundH(x,z)+0.2,z,1.5+rnd(i*3)*3.2,i%3?C('#40342a'):C('#4a3d2c'),10);
+ if(i%4===0)world.disc(x,groundH(x,z)+0.3,z,0.7+rnd(i)*1.1,C('#2e251d'),9);
+}
+for(let i=0;i<70;i++){
+ const x=-200+rnd(i*6.1)*340,z=20-rnd(i*4.3)*330;
+ if(x>-60&&x<-20&&z>-180)continue; if(x>10&&z<-52)continue; if(Math.abs(x+88)<12)continue;
+ const b=groundH(x,z),burnt=rnd(i*9)<0.38;
+ world.beam([x,b,z],[x+(rnd(i)-0.5)*1.2,b+3.8+rnd(i*2)*2.2,z],0.28,C('#3a2f24'));
+ if(burnt){world.beam([x,b+2.6,z],[x+2.1,b+5.2,z+0.6],0.13,C('#33291f'));
+  world.beam([x,b+3.1,z],[x-1.9,b+5.5,z-0.5],0.13,C('#33291f'))}
+ else{world.ell(x,b+5.4,z,2.0+rnd(i)*1.3,1.8+rnd(i*2),2.0+rnd(i*3)*1.2,[C('#445c34'),C('#536b3a'),C('#677a42')][i%3],8);
+  world.ell(x+1.7,b+4.8,z+0.7,1.8,1.6,1.8,C('#3e5430'),8)}
+}
+
+
+// far-field patchwork so the horizon is land, not an empty sheet
+for(let i=0;i<70;i++){
+ const x=-700+rnd(i*3.7)*1400,z=-320-rnd(i*6.1)*620;
+ if(x>0&&x<580&&z>-760)continue;
+ const w=45+rnd(i*5)*90,d=35+rnd(i*7)*70,b=groundH(x,z);
+ world.box(x,b+0.35,z,w,0.7,d,[C('#5d6a46'),C('#6a6f4b'),C('#77683f'),C('#54633f'),C('#6d6248')][i%5],(rnd(i*11)-0.5)*0.35);
+ if(i%3===0)for(let j=0;j<7;j++){const tx=x-w/2+j*w/6,tz=z-d/2+(rnd(i+j)-0.5)*6;
+  world.ell(tx,groundH(tx,tz)+3.4,tz,3.4+rnd(i+j*3)*2.2,2.6,3.2,[C('#425636'),C('#4e6039'),C('#5a6a40')][(i+j)%3],7)}
+ if(i%5===0)for(let j=0;j<6;j++){const hx=x+(rnd(i*13+j)-0.5)*w*0.7,hz=z+(rnd(i*17+j)-0.5)*d*0.7,hh=6+rnd(i+j)*7;
+  world.box(hx,groundH(hx,hz)+hh/2,hz,5.5,hh,9,wallPalette[(i+j)%wallPalette.length]);
+  gableRoof(hx,groundH(hx,hz)+hh,hz,6,2.2,9.5,roofPalette[(i+j)%4],roofPalette[(i+j+1)%4],roofPalette[(i+j)%4])}
+}
+
+for(let c=0;c<16;c++){
+ const cx=-560+c*72+(rnd(c*7)-0.5)*30,cz=-380-rnd(c*11)*260;
+ for(let j=0;j<9;j++){const x=cx+(rnd(c*31+j*7)-0.5)*44,z=cz+(rnd(c*37+j*5)-0.5)*34,hh=6+rnd(c+j*3)*8,b=groundH(x,z);
+  world.box(x,b+hh/2,z,5.5,hh,9,wallPalette[(c+j)%wallPalette.length]);
+  gableRoof(x,b+hh,z,6,2.2,9.5,roofPalette[(c+j)%4],roofPalette[(c+j+1)%4],roofPalette[(c+j)%4])}
+ for(let j=0;j<8;j++){const x=cx+(rnd(c*41+j)-0.5)*70,z=cz+(rnd(c*43+j)-0.5)*46;
+  world.ell(x,groundH(x,z)+3.6,z,3.8+rnd(c+j)*2.4,2.8,3.6,[C('#425636'),C('#4e6039'),C('#5a6a40')][(c+j)%3],7)}
+}
 // ---- low hazy hills only (mountains removed on Denny's word) ----
 function peak(cx,cz,r,h,sd){return; // cones removed: low terrain undulation only
 
@@ -782,8 +886,8 @@ bal.beam([-3,-4,4],[0,-5.4,1],0.09,C('#2e2a24'));bal.beam([3,-4,4],[0,-5.4,1],0.
 bal.beam([-3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));bal.beam([3,-4,-4],[0,-5.4,-1],0.09,C('#2e2a24'));
 bal.build();
 const clouds=new Mesh();
-for(let i=0;i<11;i++){const x=-340+rnd(i*9.1)*680,y=520+rnd(i*4.7)*220,z=-190-rnd(i*6.3)*330;
- const warm=i%3===0?[0.98,0.80,0.64,0.17]:[0.90,0.82,0.76,0.15];
+for(let i=0;i<11;i++){const x=-520+rnd(i*9.1)*1040,y=820+rnd(i*4.7)*260,z=-900-rnd(i*6.3)*420;
+ const warm=i%3===0?[0.98,0.80,0.64,0.06]:[0.90,0.82,0.76,0.055];
  for(let k=0;k<6;k++)clouds.cloud(x+k*11-27,y+(rnd(i+k)-0.5)*6-Math.abs(k-2.5)*1.4,z+(rnd(i*2+k)-0.5)*12,9+rnd(i+k*3)*9,4.6+rnd(i+k)*2.6,7.5,warm,9)}
 for(let f=0;f<3;f++)for(let i=0;i<5;i++){const x=-150+f*130+(i-2)*13,y=76+f*13-Math.abs(i-2)*2.4,z=-330-f*36;
  clouds.box(x,y,z,9,0.55,2.0,[0.22,0.24,0.26,0.82]);clouds.box(x,y,z+2.6,3.4,0.5,1.3,[0.22,0.24,0.26,0.82]);
@@ -847,25 +951,25 @@ const P={bank:0,pitch:0,speed:0,alt:0,hdg:0,ammo:412,air:100,engine:100,wing:100
  landing:'',wasLow:false,pos:[STRIP_X,0,10]};
 P.pos[1]=groundH(STRIP_X,10)+2.3;
 if(SHOTMODE==='cover'||SHOTMODE==='1'){
- Object.assign(P,{phase:'flight',bank:0.38,pitch:0,speed:118,alt:240,hdg:0,air:86,engine:88,wing:82,gear:0,throttle:1});
- P.pos=[70,240,-60];
+ Object.assign(P,{phase:'flight',bank:0.38,pitch:0,speed:118,alt:104,hdg:0,air:86,engine:88,wing:82,gear:0,throttle:1,time:74});
+ P.pos=[-12,104,-4];
 }else if(SHOTMODE==='takeoff'){
- Object.assign(P,{phase:'takeoff',throttle:0.55,speed:34,roll:0.4});
+ Object.assign(P,{phase:'takeoff',throttle:0.55,speed:34,roll:0.4,time:8});
  P.pos=[STRIP_X,groundH(STRIP_X,-6)+2.3,-6];
 }else if(SHOTMODE==='return'){
  // damaged, scout down, turning for the strip: engine/wing damage is real state
  Object.assign(P,{phase:'return',throttle:0.62,speed:96,pitch:-0.02,bank:-0.30,gear:0.4,vy:-2,
-  air:72,engine:64,wing:58,ammo:238,yaw:-0.22});
- P.pos=[-6,180,180];
+  air:72,engine:64,wing:58,ammo:238,yaw:-0.22,time:168});
+ P.pos=[-6,128,150];
 }else if(SHOTMODE==='landing'){
  Object.assign(P,{phase:'approach',throttle:0.28,speed:82,pitch:-0.05,bank:0.05,gear:1,vy:-2.6,
-  air:72,engine:64,wing:58,ammo:238,yaw:0.03});
+  air:72,engine:64,wing:58,ammo:238,yaw:0.03,time:205});
  P.pos=[STRIP_X+2,groundH(STRIP_X,120)+28,120];
 }
 if(SHOTMODE==='debrief'){Object.assign(P,{phase:'debrief',speed:0,air:70,engine:64,wing:58,ammo:238,time:247,goArounds:1,landing:'FIRM',gear:1});P.pos=[STRIP_X,groundH(STRIP_X,-40)+2.3,-40]}
 let enemyPos=[42,308,-148],enemyScreen=[760,240],reticleScreen=[688,344],stripScreen=[640,400],viewMat=null;
 // ---- Phase 3: dogfight AI — attack run, burst, break, rejoin ----
-const E={pos:[84,246,-108],vel:[0,0,26],yaw:3.14,bank:0.2,state:'rejoin',timer:0,hp:100,down:false,spin:0};
+const E={pos:[16,113,-58],vel:[0,0,26],yaw:3.14,bank:0.2,state:'rejoin',timer:0,hp:100,down:false,spin:0};
 let hitFlash=0,shake=0,hitMark=0,gunKick=0;
 const sparks=[];function burstFx(x,y,z,n,col,sp=9){for(let i=0;i<n;i++)sparks.push({p:[x,y,z],v:[(Math.random()-0.5)*sp,(Math.random()-0.3)*sp,(Math.random()-0.5)*sp],l:0.55+Math.random()*0.5,c:col})}
 // ---- audio: WebAudio, starts on first input, M mutes. Gun chatter, enemy
@@ -899,20 +1003,20 @@ function stepEnemy(dt){
  }
  let wp;
  if(E.state==='rejoin'){ // swing wide, come back ahead of the player
-  wp=[P.pos[0]+f[0]*150+r[0]*60,Math.min(420,Math.max(220,P.pos[1]+18)),P.pos[2]+f[2]*72+r[2]*34];
+  wp=[P.pos[0]+f[0]*150+r[0]*60,Math.min(300,Math.max(125,P.pos[1]+14)),P.pos[2]+f[2]*72+r[2]*34];
   if(E.timer<=0||Math.hypot(E.pos[0]-wp[0],E.pos[2]-wp[2])<26){E.state='attack';E.timer=4.5}
  }else if(E.state==='attack'){ // settle into a firing lane ahead, crossing
-  wp=[P.pos[0]+f[0]*110+r[0]*14,Math.min(420,Math.max(220,P.pos[1]+8)),P.pos[2]+f[2]*44+r[2]*8];
+  wp=[P.pos[0]+f[0]*110+r[0]*14,Math.min(290,Math.max(120,P.pos[1]+7)),P.pos[2]+f[2]*44+r[2]*8];
   if(E.timer<=0){E.state='burst';E.timer=2.1}
  }else if(E.state==='burst'){ // hold the lane and fire; imperfect lead
-  wp=[P.pos[0]+f[0]*95-r[0]*8,Math.min(420,Math.max(220,P.pos[1]+5)),P.pos[2]+f[2]*36-r[2]*5];
+  wp=[P.pos[0]+f[0]*95-r[0]*8,Math.min(285,Math.max(118,P.pos[1]+5)),P.pos[2]+f[2]*36-r[2]*5];
   // hits land only if the player flies straight through the stream
   if(Math.abs(P.bank)<0.22&&rnd((T*7)|0)>0.86){P.air=Math.max(18,P.air-1.6);
    if(rnd((T*13)|0)>0.5)P.engine=Math.max(35,P.engine-2.4);else P.wing=Math.max(30,P.wing-2.8);
    hitFlash=0.25;shake=0.35;sndHurt();burstFx(P.pos[0],P.pos[1],P.pos[2],7,[1,0.75,0.4,0.95],7)}
   if(E.timer<=0){E.state='break';E.timer=2.6}
  }else{ // break: hard turn away and climb out of the lane
-  wp=[E.pos[0]-r[0]*54+f[0]*24,Math.min(430,E.pos[1]+25),E.pos[2]-r[2]*54+f[2]*24];
+  wp=[E.pos[0]-r[0]*54+f[0]*24,Math.min(310,E.pos[1]+18),E.pos[2]-r[2]*54+f[2]*24];
   if(E.timer<=0){E.state='rejoin';E.timer=5}
  }
  const dx=wp[0]-E.pos[0],dy=wp[1]-E.pos[1],dz=wp[2]-E.pos[2];
@@ -1006,11 +1110,11 @@ function stepTakeoff(dt){
   const f=fwd(),v=P.speed/3.6;
   P.pos[0]+=f[0]*v*dt;P.pos[2]+=f[2]*v*dt;P.pos[1]+=P.vy*dt;
   // duel stays over the war: soft ceiling + gentle turn back to the front
-  if(P.phase==='flight'&&P.pos[1]>420){P.vy-=(P.pos[1]-420)*dt*2.2;P.pitch-=dt*0.25}
+  if(P.phase==='flight'&&P.pos[1]>320){P.vy-=(P.pos[1]-320)*dt*2.2;P.pitch-=dt*0.25}
   const dc=Math.hypot(P.pos[0]-40,P.pos[2]+180);
   if(P.phase==='flight'&&dc>520){const want=Math.atan2(-(0-P.pos[0]),-(-80-P.pos[2]));
    let dy=want-P.yaw;while(dy>Math.PI)dy-=6.283;while(dy<-Math.PI)dy+=6.283;P.yaw+=dy*dt*0.55}
-  if(P.phase==='climb'&&P.pos[1]>220)P.phase='flight';
+  if(P.phase==='climb'&&P.pos[1]>145)P.phase='flight';
   if(P.phase==='flight'&&E.down)P.phase='return';
   if(P.phase==='return'&&stripDist()<190)P.phase='approach';
   // gear: down for approach, up otherwise (assisted, one less thing to forget)
@@ -1046,9 +1150,9 @@ function stepTakeoff(dt){
 }
 function glowFlak(x,y,z,i){ // burst: clustered soot puffs, fading ember heart only when fresh
  const fresh=rnd(i*3.7)>0.55;
- for(let k=0;k<5;k++){const ox=(rnd(i*7+k*3)-0.5)*3.4,oy=(rnd(i*11+k*5)-0.5)*2.4,oz=(rnd(i*13+k*7)-0.5)*2.6;
-  const r=0.8+rnd(i+k*17)*1.1;
-  flakM.ell(x+ox,y+oy,z+oz,r,r*0.82,r,[0.17,0.16,0.16,0.30-k*0.04],8)}
+ for(let k=0;k<7;k++){const ox=(rnd(i*7+k*3)-0.5)*4.6,oy=(rnd(i*11+k*5)-0.5)*3.0,oz=(rnd(i*13+k*7)-0.5)*3.4;
+  const r=0.42+rnd(i+k*17)*0.62;
+  flakM.ell(x+ox,y+oy,z+oz,r,r*0.72,r,[0.26,0.25,0.24,0.10-k*0.01],7)}
 }
 let lastTs=0,CAM_POS=null,CAM_LOOK=null;
 function frame(ts){
@@ -1060,11 +1164,11 @@ function frame(ts){
  const f=fwd(),r=rightV();
  const airborne=['climb','flight','return','approach'].includes(P.phase);
  // Wider, slightly damped chase framing: keep the aircraft in the lower-middle and open more of the world ahead.
- const camDist=airborne?19:17,camUp=airborne?4.5:3;
+ const camDist=airborne?19:17,camUp=airborne?3.6:3;
  const desiredCam=[P.pos[0]-f[0]*camDist+r[0]*Math.sin(bank)*2.5,
                    P.pos[1]+camUp,
                    P.pos[2]-f[2]*camDist+r[2]*Math.sin(bank)*2.5];
- const desiredLook=[P.pos[0]+f[0]*55+r[0]*bank*6,P.pos[1]+(airborne?-14:1.5),P.pos[2]+f[2]*55+r[2]*bank*6];
+ const desiredLook=[P.pos[0]+f[0]*55+r[0]*bank*6,P.pos[1]+(airborne?-11:1.5),P.pos[2]+f[2]*55+r[2]*bank*6];
  if(!CAM_POS||SHOT){CAM_POS=desiredCam.slice();CAM_LOOK=desiredLook.slice()}
  else{const follow=1-Math.exp(-5.4*frameDt);CAM_POS=CAM_POS.map((v,i)=>v+(desiredCam[i]-v)*follow);CAM_LOOK=CAM_LOOK.map((v,i)=>v+(desiredLook[i]-v)*follow)}
  const fov=0.873;
@@ -1086,11 +1190,11 @@ function frame(ts){
  const teth=new Mesh();teth.beam([-135,242,-260],[-120,groundH(-120,-245)+2,-245],0.07,[0.15,0.13,0.11,0.8]);
  teth.build();teth.draw(I);gl.deleteBuffer(teth.buf);
  // scout: fixed for the cover, ahead-right once airborne, absent on the roll
- if(SHOTMODE==='cover')enemyPos=[84,246,-108];
+ if(SHOTMODE==='cover')enemyPos=[16,113,-58];
  else if(SHOT&&airborne)enemyPos=[P.pos[0]+f[0]*110+r[0]*14,P.pos[1]+8,P.pos[2]+f[2]*110+r[2]*14];
  const[ex,ey,ez]=enemyPos;
  if(airborne&&!E.down){
-  const eYaw=SHOT?P.yaw-0.34:E.yaw, eBank=SHOT?0.20:E.bank;
+  const eYaw=SHOT?P.yaw-0.85:E.yaw, eBank=SHOT?0.55:E.bank;
   const eM=mul(tr(ex,ey,ez),mul(ry(eYaw),rz(eBank)));
   const eScale=0.94;
   const eModel=mul(eM,[eScale,0,0,0,0,eScale,0,0,0,0,eScale,0,0,0,0,1]);
@@ -1134,9 +1238,9 @@ function frame(ts){
    const from=gunPos(s,gx);
    for(let k=0;k<4;k++){
     const ph=((T*2.6+k/4+(gx>4?0.13:0)+(s>0?0.06:0))%1);
-    const a=from.map((v,i)=>v+(target[i]-v)*Math.max(0,ph-0.13));
+    const a=from.map((v,i)=>v+(target[i]-v)*Math.max(0,ph-0.04));
     const b=from.map((v,i)=>v+(target[i]-v)*ph);
-    tracers.beam(a,b,0.08,[1,0.88,0.55,0.98]);
+    tracers.beam(a,b,0.055,[1,0.88,0.55,0.95]);
    }
   }
  }
@@ -1148,16 +1252,17 @@ function frame(ts){
   for(const s of[-1,1])for(let k=0;k<5;k++){const ph=((T*2.1+k*0.2+(s>0?0.1:0))%1);
    const from=[ex+s*4.5,ey-0.4,ez+2];
    const to=[P.pos[0]+r[0]*(s*3+miss),P.pos[1]-2.5+miss*0.3,P.pos[2]-f[2]*8];
-   const a=from.map((v,i)=>v+(to[i]-v)*Math.max(0,ph-0.20));
+   const a=from.map((v,i)=>v+(to[i]-v)*Math.max(0,ph-0.045));
    const b=from.map((v,i)=>v+(to[i]-v)*ph);
-   tracers.beam(a,b,0.06,[1,0.42,0.18,0.95])}
+   tracers.beam(a,b,0.045,[1,0.42,0.18,0.92])}
  }
  if(firing){sndGun();gunKick=0.5}
  // ground fire: AA bursts from each muzzle, thin pale segments with gaps
  // (never static yellow rows); artillery = one faint shell on its arc
  AA_POS.forEach((g,i)=>{
+  if(!airborne)return;
   const cyc=(T*0.55+i*0.37)%1;
-  if(cyc>0.72)return; // long burst, short relay silence
+  if(cyc>0.58||i%2)return; // long burst, short relay silence
   // Aim from each real muzzle up to a burst point at aircraft altitude ahead
   // of us — at true scale a fixed 52 m stream never leaves the rooftops.
   const spread=((i*37)%11)-5;
@@ -1165,15 +1270,15 @@ function frame(ts){
              Math.max(60,P.pos[1]+((i*29)%17)-8),
              P.pos[2]+f[2]*(95+(i%4)*28)+r[2]*spread*4];
   const dir=[aim[0]-g[0],aim[1]-g[1],aim[2]-g[2]];
-  for(let k=0;k<7;k++){
-   const ph=((T*1.35+k/7+i*0.11)%1)*0.97;
-   const seg=0.06;
+  for(let k=0;k<6;k++){
+   const ph=((T*1.35+k/6+i*0.11)%1)*0.97;
+   const seg=0.014;
    const a=[g[0]+dir[0]*ph,g[1]+dir[1]*ph,g[2]+dir[2]*ph];
    const b=[g[0]+dir[0]*(ph+seg),g[1]+dir[1]*(ph+seg),g[2]+dir[2]*(ph+seg)];
-   tracers.beam(a,b,0.22,[1,0.84,0.50,1]);
+   tracers.beam(a,b,0.06,[1,0.84,0.50,0.85]);
   }
   if(cyc<0.10){const dl=Math.hypot(...dir);
-   tracers.beam([g[0],g[1],g[2]],[g[0]+dir[0]/dl*7,g[1]+dir[1]/dl*7,g[2]+dir[2]/dl*7],0.34,[1,0.90,0.70,0.95]);}
+   tracers.beam([g[0],g[1],g[2]],[g[0]+dir[0]/dl*4,g[1]+dir[1]/dl*4,g[2]+dir[2]/dl*4],0.16,[1,0.90,0.70,0.9]);}
  });
  ART_POS.forEach((g,i)=>{
   const ph=(T*0.14+i*0.23)%1;
@@ -1189,8 +1294,7 @@ function frame(ts){
   }
   mf.build();mf.draw(I);gl.deleteBuffer(mf.buf)}
  flakM.v=[];
- for(let i=0;i<10;i++){const fx=-64+rnd(i*7.3)*220,fy=210+rnd(i*3.9)*130,fz=-160-rnd(i*5.1)*260;
-  glowFlak(fx,fy,fz,i)}
+ // no static flak rocks: only bursts walking at our altitude
  if(P.phase==='flight'||SHOTMODE==='cover')for(let i=0;i<6;i++){
   // AA bursts walk around OUR altitude ahead — the ground is shooting too
   const ph=((T*0.5+i/6)%1),ang=i*2.4+T*0.3;
@@ -1207,11 +1311,11 @@ function frame(ts){
   const n=Math.round((82-P.engine)/6)+3;
   for(let k=0;k<n;k++){const back=7+k*3.4;
    trailM.ell(P.pos[0]-f[0]*back,P.pos[1]+0.6+k*0.55,P.pos[2]-f[2]*back,
-    0.55+k*0.34,0.5+k*0.3,0.55+k*0.34,[0.16,0.15,0.14,0.26-k*0.022],8)}
+    0.42+k*0.24,0.36+k*0.2,0.42+k*0.24,[0.2,0.19,0.18,0.18-k*0.014],8)}
  }
  if(airborne&&!E.down){const dmg=SHOT?0.35:Math.max(0,1-E.hp/100);
   const n=SHOT?9:Math.round(dmg*11)+(E.down?7:0);
-  for(let k=0;k<n;k++)trailM.ell(ex+1.5+k*1.6,ey+0.7+k*0.9,ez+6+k*3.6,0.55+k*0.30,0.48+k*0.26,0.55+k*0.30,[0.2,0.19,0.19,0.34-k*0.025],8);
+  for(let k=0;k<n;k++)trailM.ell(ex+1.5+k*1.6,ey+0.7+k*0.9,ez+6+k*3.6,0.4+k*0.22,0.34+k*0.18,0.4+k*0.22,[0.24,0.23,0.22,0.22-k*0.016],8);
   if(E.down||(!SHOT&&E.hp<45))trailM.flame(ex,ey-1,ez,3.2,5.5,3.2)}
  upload(trailM);trailM.draw(I);
  gl.uniform1f(uFlat,0);
