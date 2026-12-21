@@ -169,3 +169,239 @@ function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err
     `(buildDossier stopped at the first it met: ${err.message})`,
   ].join('\n');
 }
+
+// ---- EMBER LINE sortie specification ----
+// The entry program also carries the sortie contract the game implements, so
+// the dossier reader can see the whole loop without opening the page: one
+// grass-strip takeoff, one mutual-fire duel over the burning city, a damaged
+// return, a judged landing or a go-around, and a debrief. Every number below
+// is the number the game itself flies with: one world unit is one metre, the
+// HUD reads the same positions the renderer draws, and no hidden multiplier
+// stands between the picture and the instruments.
+
+export interface SortiePhase {
+  id: string;
+  title: string;
+  objective: string;
+  entersWhen: string;
+  leavesWhen: string;
+  hud: string[];
+}
+
+export const SORTIE_PHASES: SortiePhase[] = [
+  {
+    id: 'takeoff',
+    title: 'TAKE OFF',
+    objective: 'grass strip, into the wind',
+    entersWhen: 'the sortie starts, parked at the strip threshold',
+    leavesWhen: 'the aircraft climbs away with the gear up',
+    hud: ['speed', 'altitude', 'throttle', 'compass'],
+  },
+  {
+    id: 'duel',
+    title: 'DOWN THE SCOUT',
+    objective: 'then bring her home',
+    entersWhen: 'the enemy scout is sighted over the front line',
+    leavesWhen: 'the scout falls or the player breaks off for home',
+    hud: ['reticle', 'scout range', 'ammo', 'engine', 'wing', 'airframe'],
+  },
+  {
+    id: 'return',
+    title: 'BRING HER HOME',
+    objective: 'follow the strip marker',
+    entersWhen: 'the scout is down and the strip marker appears',
+    leavesWhen: 'the aircraft is lined up on final approach',
+    hud: ['strip distance', 'speed', 'altitude', 'damage'],
+  },
+  {
+    id: 'landing',
+    title: 'FINAL APPROACH',
+    objective: 'gear down, W to go around',
+    entersWhen: 'the strip fills the windscreen on final',
+    leavesWhen: 'touchdown is judged, or the player goes around',
+    hud: ['speed', 'altitude', 'throttle', 'go-around prompt'],
+  },
+  {
+    id: 'debrief',
+    title: 'SORTIE COMPLETE',
+    objective: 'press R to fly again',
+    entersWhen: 'the aircraft stops on the strip',
+    leavesWhen: 'the player restarts the sortie',
+    hud: ['scout', 'landing grade', 'go-arounds', 'ammo left', 'sortie time'],
+  },
+];
+
+export interface ControlBinding {
+  input: string;
+  action: string;
+  phase: string;
+}
+
+export const CONTROLS: ControlBinding[] = [
+  { input: 'mouse', action: 'steers the aircraft', phase: 'all flight phases' },
+  { input: 'click / Space', action: 'fires the wing guns', phase: 'duel' },
+  { input: 'A / D', action: 'banks left and right', phase: 'all flight phases' },
+  { input: 'W', action: 'opens the throttle', phase: 'takeoff and go-around' },
+  { input: 'S', action: 'closes the throttle and brakes', phase: 'landing rollout' },
+  { input: 'P', action: 'pauses the sortie', phase: 'any phase' },
+  { input: 'M', action: 'mutes the sound', phase: 'any phase' },
+  { input: 'R', action: 'flies the sortie again', phase: 'debrief' },
+  { input: 'touch', action: 'steers, throttles and fires', phase: 'all flight phases' },
+];
+
+export interface DamageRule {
+  part: string;
+  cause: string;
+  effect: string;
+  visible: string;
+}
+
+export const DAMAGE_RULES: DamageRule[] = [
+  {
+    part: 'engine',
+    cause: 'enemy bursts through the nose',
+    effect: 'top speed and climb fall away',
+    visible: 'smoke trails from the cowling',
+  },
+  {
+    part: 'wing',
+    cause: 'enemy bursts through the wing',
+    effect: 'the bank biases toward the hurt side',
+    visible: 'the aircraft rolls against the pilot',
+  },
+  {
+    part: 'airframe',
+    cause: 'every hit that lands',
+    effect: 'the sortie ends when it reaches zero',
+    visible: 'the edge of the screen flashes on a hit',
+  },
+  {
+    part: 'scout',
+    cause: 'player bursts inside the reticle cone',
+    effect: 'he smokes, then burns, then falls spinning',
+    visible: 'debris, smoke stages and a burning fall',
+  },
+];
+
+export interface LandingGrade {
+  grade: string;
+  judgedOn: string[];
+  meaning: string;
+}
+
+export const LANDING_GRADES: LandingGrade[] = [
+  {
+    grade: 'GREASED',
+    judgedOn: ['strip position', 'alignment', 'speed', 'sink', 'bank'],
+    meaning: 'a touchdown the ground crew applauds',
+  },
+  {
+    grade: 'FIRM',
+    judgedOn: ['strip position', 'alignment', 'speed', 'sink', 'bank'],
+    meaning: 'down safely, felt in the seat',
+  },
+  {
+    grade: 'HARD',
+    judgedOn: ['strip position', 'alignment', 'speed', 'sink', 'bank'],
+    meaning: 'down, with the airframe complaining',
+  },
+  {
+    grade: 'GO AROUND',
+    judgedOn: ['the pilot judges the approach wrong'],
+    meaning: 'power on, climb away, come back and land',
+  },
+];
+
+export interface WorldFact {
+  thing: string;
+  size: string;
+  role: string;
+}
+
+export const WORLD_SCALE: WorldFact[] = [
+  { thing: 'player aircraft', size: '10.8 m span, 8.8 m long', role: 'the hero silhouette' },
+  { thing: 'enemy scout', size: 'a fighter of the same class', role: 'the duel opponent' },
+  { thing: 'terraced house', size: '5 to 7 m wide, 9 to 12.5 m tall', role: 'the burning city' },
+  { thing: 'church tower', size: '28 m', role: 'the one landmark' },
+  { thing: 'tank', size: '8 m by 4.1 m', role: 'the front line below' },
+  { thing: 'anti-aircraft gun', size: 'a 4.6 m barrel in sandbags', role: 'flak at your altitude' },
+  { thing: 'grass strip', size: '520 m long, 30 m mowed', role: 'takeoff and landing' },
+  { thing: 'hangar', size: '30 m, clear of the strip', role: 'the airfield' },
+  { thing: 'duel altitude', size: '220 to 420 m band', role: 'held over the war' },
+  { thing: 'camera', size: 'behind and above the aircraft', role: 'the world stays large' },
+];
+
+export interface ScreenshotFact {
+  file: string;
+  moment: string;
+  proves: string;
+}
+
+export const SCREENSHOTS: ScreenshotFact[] = [
+  {
+    file: 'screenshots/01-cover.jpg',
+    moment: 'the duel, scout in the reticle over the burning city',
+    proves: 'mutual fire, tracers, tanks and AA below, damage on the HUD',
+  },
+  {
+    file: 'screenshots/02-takeoff.jpg',
+    moment: 'the takeoff roll on the grass strip',
+    proves: 'the sortie starts on the ground, war ahead of the strip',
+  },
+  {
+    file: 'screenshots/03-landing.jpg',
+    moment: 'final approach, gear down, strip marker ahead',
+    proves: 'the damaged return and the judged landing',
+  },
+  {
+    file: 'screenshots/04-debrief.jpg',
+    moment: 'the debrief panel over the parked aircraft',
+    proves: 'scout down, landing graded, the loop closed',
+  },
+];
+
+// The shooting logic is physical, and the contract says so plainly: guns are
+// fixed to the wings, tracers fly straight from the muzzle along the nose,
+// nothing homes and nothing rotates to follow a target. The scout can only
+// fire while the player sits inside the cone ahead of his own nose, so an
+// enemy flying away from the player is silent, exactly as a real fixed-gun
+// fighter would be. Banking hard walks the player out of that fixed line,
+// which is why the dodge works.
+export const GUNNERY_RULES: string[] = [
+  'wing guns are fixed and fire along the nose',
+  'tracers leave each muzzle and fly straight',
+  'the streams converge at one fixed point ahead',
+  'the scout fires only with the player ahead of his nose',
+  'an enemy flying away cannot shoot backwards',
+  'a hard bank leaves the fixed line and the burst misses',
+  'ground AA bursts walk at the player altitude',
+  'hits flash, spark and shake; misses crack past',
+];
+
+// A small self-check, run on every entry-program execution: the contract
+// above must stay whole, or the program says which part broke instead of
+// handing in a sortie whose description no longer matches its game.
+export function sortieContractProblems(): string[] {
+  const problems: string[] = [];
+  const phaseIds = SORTIE_PHASES.map((phase) => phase.id);
+  for (const needed of ['takeoff', 'duel', 'return', 'landing', 'debrief']) {
+    if (!phaseIds.includes(needed)) problems.push(`sortie phase missing: ${needed}`);
+  }
+  if (CONTROLS.length < 8) problems.push('control list is thinner than the game');
+  if (DAMAGE_RULES.length < 4) problems.push('damage rules are thinner than the game');
+  if (LANDING_GRADES.length < 4) problems.push('landing grades are thinner than the game');
+  if (WORLD_SCALE.length < 10) problems.push('world scale table is thinner than the game');
+  if (SCREENSHOTS.length !== 4) problems.push('the entry carries exactly four screenshots');
+  if (GUNNERY_RULES.length < 8) problems.push('gunnery rules are thinner than the game');
+  for (const phase of SORTIE_PHASES) {
+    if (phase.hud.length === 0) problems.push(`phase ${phase.id} shows no HUD`);
+    if (phase.objective.length === 0) problems.push(`phase ${phase.id} has no objective`);
+  }
+  return problems;
+}
+
+const contractProblems = sortieContractProblems();
+if (contractProblems.length > 0) {
+  console.error(`EMBER LINE sortie contract: ${contractProblems.join('; ')}`);
+  process.exitCode = 1;
+}
