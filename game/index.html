@@ -1069,20 +1069,20 @@ const P={bank:0,pitch:0,speed:0,alt:0,hdg:0,ammo:412,air:100,engine:100,wing:100
  landing:'',wasLow:false,pos:[STRIP_X,0,10]};
 P.pos[1]=groundH(STRIP_X,10)+2.3;
 if(SHOTMODE==='cover'||SHOTMODE==='1'){
- Object.assign(P,{phase:'flight',bank:0.34,pitch:0,speed:132,alt:68,hdg:0,air:86,engine:88,wing:82,gear:0,throttle:1,time:74});
+ Object.assign(P,{phase:'flight',bank:0.34,pitch:0,speed:132,alt:68,hdg:0,air:86,engine:88,wing:82,ammo:318,gear:0,throttle:1,time:74});
  P.pos=[-18,68,18];
 }else if(SHOTMODE==='takeoff'){
- Object.assign(P,{phase:'takeoff',throttle:0.55,speed:34,roll:0.4,time:8});
- P.pos=[STRIP_X,groundH(STRIP_X,-6)+2.3,-6];
+ Object.assign(P,{phase:'takeoff',throttle:0.88,speed:71,pitch:0.05,roll:0.4,gear:1,time:11});
+ P.pos=[STRIP_X,groundH(STRIP_X,-34)+2.6,-34];
 }else if(SHOTMODE==='return'){
  // damaged, scout down, turning for the strip: engine/wing damage is real state
  Object.assign(P,{phase:'return',throttle:0.62,speed:96,pitch:-0.02,bank:-0.30,gear:0.4,vy:-2,
   air:72,engine:64,wing:58,ammo:238,yaw:-0.22,time:168});
  P.pos=[-6,128,150];
 }else if(SHOTMODE==='landing'){
- Object.assign(P,{phase:'approach',throttle:0.28,speed:82,pitch:-0.05,bank:0.05,gear:1,vy:-2.6,
-  air:72,engine:64,wing:58,ammo:238,yaw:0.03,time:205});
- P.pos=[STRIP_X+2,groundH(STRIP_X,120)+28,120];
+ Object.assign(P,{phase:'approach',throttle:0.24,speed:74,pitch:0.06,bank:0.05,gear:1,vy:-1.8,
+  air:72,engine:64,wing:58,ammo:238,yaw:0.03,time:228});
+ P.pos=[STRIP_X+2,groundH(STRIP_X,58)+13,58];
 }
 if(SHOTMODE==='debrief'){Object.assign(P,{phase:'debrief',speed:0,air:70,engine:64,wing:58,ammo:238,time:247,goArounds:1,landing:'FIRM',gear:1});P.pos=[STRIP_X,groundH(STRIP_X,-40)+2.3,-40]}
 let enemyPos=[42,308,-148],enemyScreen=[760,240],reticleScreen=[688,344],stripScreen=[640,400],viewMat=null;
@@ -1097,7 +1097,7 @@ function enemyForward(){const y=enemyYaw();const vy=SHOT?0:E.vel[1]*0.02;
  const v=[-Math.sin(y),vy,-Math.cos(y)],l=Math.hypot(...v)||1;return v.map(q=>q/l)}
 function enemyCanFire(){
  if(E.down)return false;
- const ep=SHOTMODE==='cover'?[-13,72,-64]:E.pos;
+ const ep=SHOTMODE==='cover'?[-16,71,-44]:E.pos;
  const to=[P.pos[0]-ep[0],P.pos[1]-ep[1],P.pos[2]-ep[2]];
  const d=Math.hypot(...to)||1;if(d<22||d>280)return false;
  const ef=enemyForward();
@@ -1323,7 +1323,7 @@ function frame(ts){
  const teth=new Mesh();teth.beam([-210,256,-430],[-196,groundH(-196,-415)+2,-415],0.05,[0.15,0.13,0.11,0.45]);
  teth.build();teth.draw(I);gl.deleteBuffer(teth.buf);
  // scout: fixed for the cover, ahead-right once airborne, absent on the roll
- if(SHOTMODE==='cover')enemyPos=[-13,72,-64];
+ if(SHOTMODE==='cover')enemyPos=[-16,71,-44];
  else if(SHOT&&airborne)enemyPos=[P.pos[0]+f[0]*110+r[0]*14,P.pos[1]+8,P.pos[2]+f[2]*110+r[2]*14];
  const[ex,ey,ez]=enemyPos;
  if(airborne&&!E.down){
@@ -1374,8 +1374,8 @@ function frame(ts){
    const dir=conv.map((v,i)=>v-from[i]),dl=Math.hypot(...dir)||1,du=dir.map(v=>v/dl);
    for(let k=0;k<6;k++){
     const dist=((T*260+k*31+(s>0?9:0)+(gx>2.5?15:0))%186);
-    const a=from.map((v,i)=>v+du[i]*dist),b=from.map((v,i)=>v+du[i]*(dist+9));
-    tracers.beam(a,b,0.030,[0.95,0.62,0.22,0.95]);
+    const a=from.map((v,i)=>v+du[i]*dist),b=from.map((v,i)=>v+du[i]*(dist+13));
+    tracers.beam(a,b,0.042,[0.98,0.66,0.24,0.98]);
    }
   }
  }
@@ -1591,16 +1591,16 @@ function drawHUD(ex,ey,bank){
   x.fillStyle=dim;x.font='600 14px system-ui,sans-serif';x.fillText('Tap ▶ or press P to resume',CX,py+98);
  }
  if(P.phase==='debrief'||P.phase==='crashed'){
-  const won=E.down&&P.phase==='debrief',pw=Math.min(500,SW-40),ph=400,px=CX-pw/2,py=SH/2-ph/2;
-  x.fillStyle='rgba(7,15,19,.84)';x.beginPath();x.roundRect(px,py,pw,ph,18);x.fill();
-  x.strokeStyle='rgba(255,193,110,.65)';x.lineWidth=2;x.stroke();x.textAlign='center';x.fillStyle=ink;x.font='800 30px system-ui,sans-serif';
-  x.fillText(won?'SORTIE COMPLETE':E.down?'SCOUT DOWN · SHE DID NOT COME HOME':'SORTIE LOST',CX,py+58);
+  const won=E.down&&P.phase==='debrief',pw=Math.min(430,SW-40),ph=342,px=Math.min(SW-pw-56,CX+30),py=SH/2-ph/2-34;
+  x.fillStyle='rgba(7,15,19,.78)';x.beginPath();x.roundRect(px,py,pw,ph,18);x.fill();
+  x.strokeStyle='rgba(255,193,110,.65)';x.lineWidth=2;x.stroke();x.textAlign='center';x.fillStyle=ink;x.font='800 26px system-ui,sans-serif';
+  x.fillText(won?'SORTIE COMPLETE':E.down?'SCOUT DOWN · SHE DID NOT COME HOME':'SORTIE LOST',px+pw/2,py+52);
   x.font='600 16px system-ui,sans-serif';
   const rows=[['Scout',E.down?'DOWN':'STILL FLYING'],['Landing',P.landing||'—'],['Go-arounds',String(P.goArounds)],
    ['Airframe / engine / wing',Math.round(P.air)+'% / '+Math.round(P.engine)+'% / '+Math.round(P.wing)+'%'],
    ['Ammo left',String(Math.round(P.ammo))+' / 412'],['Sortie time',Math.floor(P.time/60)+':'+String(Math.floor(P.time%60)).padStart(2,'0')]];
-  rows.forEach((row,i)=>{x.textAlign='left';x.fillStyle=dim;x.fillText(row[0],px+42,py+120+i*38);x.textAlign='right';x.fillStyle=ink;x.fillText(row[1],px+pw-42,py+120+i*38)});
-  x.textAlign='center';x.fillStyle=amber;x.font='700 16px system-ui,sans-serif';x.fillText('PRESS R · FLY AGAIN',CX,py+366);
+  rows.forEach((row,i)=>{x.textAlign='left';x.fillStyle=dim;x.fillText(row[0],px+34,py+104+i*34);x.textAlign='right';x.fillStyle=ink;x.fillText(row[1],px+pw-34,py+104+i*34)});
+  x.textAlign='center';x.fillStyle=amber;x.font='700 16px system-ui,sans-serif';x.fillText('PRESS R · FLY AGAIN',px+pw/2,py+312);
  }
 }
 frame();
